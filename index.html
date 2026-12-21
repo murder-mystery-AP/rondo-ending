@@ -78,10 +78,35 @@ main{position:relative;z-index:2;min-height:100vh;padding:calc(var(--bar) + 7vh)
 body.still #card{display:none}body.still .in{animation:none;opacity:1;transform:none}body.still .grain,body.still .leader::after{animation:none}
 @media(prefers-reduced-motion:reduce){#card{display:none}.in{animation:none;opacity:1;transform:none}.grain,.leader::after{animation:none}}
 @media(max-width:480px){.brand{display:none}.phase{text-align:left}}@media(max-width:640px){:root{--bar:46px}.brand{letter-spacing:.15em;font-size:11px}.bar.top{padding:0 10px;gap:8px}.phase{font-size:11px;letter-spacing:.05em}.tools button{padding:4px 7px}#conn span{display:none}main{padding-left:16px;padding-right:16px}#body p.line{display:block}#body p.line .speaker{display:block;line-height:1.8}.join input{width:180px;font-size:18px}.wait h2{font-size:21px;letter-spacing:.3em}}
+
+/* ---- images ---- */
+#bgimg{position:fixed;inset:0;z-index:0;pointer-events:none;background:#000;opacity:0;transition:opacity 1.4s ease}#bgPic{position:absolute;inset:0;background:center/cover no-repeat}#bgimg.paper #bgPic{filter:invert(1) sepia(.35) hue-rotate(180deg) brightness(.42) contrast(1.1);background-size:contain;background-color:#0b0d10}
+#bgimg.on{opacity:1}
+#bgimg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 80% 70% at 50% 45%,rgba(5,5,7,.62) 0%,rgba(3,3,4,.86) 70%,#030304 100%),color-mix(in srgb,var(--tint) 14%,transparent)}
+body.has-bg .screen{opacity:0}
+.screen{transition:background 1.2s,opacity 1.4s}
+.wait .logo{display:block;width:min(420px,78vw);margin:0 auto 34px;filter:invert(.9) sepia(.35) brightness(1.05);opacity:.9}
+.wait .logo[hidden]{display:none}
+#card .cbg{position:absolute;inset:0;background:center/cover no-repeat;opacity:0;z-index:-1}
+#card.play .cbg.on{animation:cbg 1.7s ease forwards}
+@keyframes cbg{0%{opacity:0}25%{opacity:.5}75%{opacity:.5}100%{opacity:0}}
+#card .cfig{max-height:34vh;max-width:min(70vw,520px);margin-bottom:22px;filter:drop-shadow(0 10px 30px #000)}
+#card .cfig[hidden]{display:none}
+.figs{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin:0 0 2em}
+.figs button{all:unset;cursor:zoom-in;display:flex;flex-direction:column;align-items:center;gap:8px;max-width:100%}
+.figs img{display:block;max-width:100%;max-height:52vh;border-radius:3px;box-shadow:0 12px 40px #000c;border:1px solid #ffffff14;background:#111}
+.figs small{font:11px "Yu Gothic UI",sans-serif;color:var(--dim);letter-spacing:.1em}
+.figs.sils{gap:6px;flex-wrap:nowrap;overflow-x:auto;justify-content:center}
+.figs.sils button{flex:1 1 0;min-width:70px}
+.figs.sils img,.figs img.sil{border:0;box-shadow:none;background:radial-gradient(ellipse at 50% 60%,#ffffff1f,transparent 70%);max-height:34vh;filter:drop-shadow(0 6px 14px #000)}
+.figs .ph{width:180px;height:120px;border:1px dashed #ffffff22;border-radius:4px;display:grid;place-items:center;font:11px sans-serif;color:var(--dim)}
+#lightbox{position:fixed;inset:0;z-index:20;background:#000e;display:none;align-items:center;justify-content:center;padding:4vh 3vw;cursor:zoom-out}
+#lightbox.open{display:flex}#lightbox img{max-width:100%;max-height:100%;box-shadow:0 0 60px #000}
+body.still #bgimg{transition:none}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script></head>
 <body>
-<div class="screen"></div><div class="grain"></div>
+<div id="bgimg"><i id="bgPic"></i></div><div class="screen"></div><div class="grain"></div>
 <header class="bar top">
  <span class="brand">裏切りの輪舞曲</span>
  <span class="phase" id="phase"></span>
@@ -92,11 +117,11 @@ body.still #card{display:none}body.still .in{animation:none;opacity:1;transform:
   <button id="btnHist" type="button" aria-expanded="false" title="これまでに表示されたページを読み返す">履歴</button>
  </span>
 </header>
-<div id="card" aria-hidden="true"><div class="rule"></div><div class="cg" id="cardGroup"></div><h2 id="cardTitle"></h2><div class="rule"></div></div>
+<div id="card" aria-hidden="true"><div class="cbg" id="cardBg"></div><img id="cardFig" class="cfig" alt="" hidden><div class="rule"></div><div class="cg" id="cardGroup"></div><h2 id="cardTitle"></h2><div class="rule"></div></div>
 <main><div class="stage">
  <section id="join" class="join center"><div class="kicker">RONDO OF BETRAYAL</div><h1>裏切りの輪舞曲</h1><p>GMから伝えられたルームコードを入力してください。</p>
   <form id="joinForm"><input id="codeInput" maxlength="6" autocomplete="off" placeholder="ABC123" aria-label="ルームコード"><button>参加</button></form><div id="joinErr" class="err" role="status"></div></section>
- <section id="wait" class="wait center" hidden><div class="leader" aria-hidden="true"></div><div class="kicker">NOW PREPARING</div><h2>上映準備中</h2><p>まもなく始まります。<br>このままページを開いてお待ちください。</p></section>
+ <section id="wait" class="wait center" hidden><img id="waitLogo" class="logo" alt="裏切りの輪舞曲" hidden><div class="leader" aria-hidden="true"></div><div class="kicker">NOW PREPARING</div><h2>上映準備中</h2><p>まもなく始まります。<br>このままページを開いてお待ちください。</p></section>
  <article id="reading" hidden aria-live="polite">
   <div id="pastBar" class="past" hidden><span id="pastText">過去の表示を見ています</span><button id="backLive" type="button">最新の表示に戻る</button></div>
   <header class="r-head"><div class="cg" id="rGroup"></div><h2 id="title"></h2><div class="rule"></div></header>
@@ -104,6 +129,7 @@ body.still #card{display:none}body.still .in{animation:none;opacity:1;transform:
  </article>
 </div></main>
 <footer class="bar bottom"><span class="bottom-note" id="bottomNote">RONDO OF BETRAYAL</span></footer>
+<div id="lightbox" role="dialog" aria-label="画像の拡大表示"><img id="lbImg" alt=""></div>
 <aside id="drawer" aria-label="これまでの表示"><h3>これまでの表示</h3><ul id="hist"><li class="empty">まだ表示されたページはありません。</li></ul></aside>
 <script>(function(){
 const PREFIX='rondo-ending-';const el=id=>document.getElementById(id);
@@ -131,6 +157,24 @@ function mkLine(t){const e=document.createElement('p');const m=/^@([^|]+)\|(.*)$
  if(!m){e.textContent=t;if(/「裏切りの輪舞曲」\s*END$/.test(t))e.className='end';return e}
  const who=m[1],c=CHARS.find(n=>who.startsWith(n))||'';e.className='line'+(who.length>6?' wide':'');if(c)e.dataset.char=c;
  const a=document.createElement('span');a.className='speaker';a.textContent=who;const b=document.createElement('span');b.className='say';b.textContent=m[2];e.append(a,b);return e}
+/* ---- images ---- */
+const assets={},parts={};let themeImg={wait:null,logo:null},shownImg=null;
+function onAsset(d){if(!d.id||typeof d.d!=='string')return;const p=parts[d.id]||(parts[d.id]={n:d.n,got:0,a:[]});if(p.a[d.i]===undefined){p.a[d.i]=d.d;p.got++}
+ if(p.got>=p.n){delete parts[d.id];const url=p.a.join('');try{const m=/^data:([^;]+);base64,(.*)$/.exec(url);const bin=atob(m[2]);const u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);if(assets[d.id]&&assets[d.id].startsWith('blob:'))URL.revokeObjectURL(assets[d.id]);assets[d.id]=URL.createObjectURL(new Blob([u8],{type:m[1]}))}catch{assets[d.id]=url}applyImages()}}
+function setBg(id,paper){const u=id&&assets[id];const b=el('bgimg');if(u){el('bgPic').style.backgroundImage='url("'+u+'")';b.classList.add('on');b.classList.toggle('paper',!!paper)}else b.classList.remove('on');document.body.classList.toggle('has-bg',!!u)}
+function applyImages(){
+ const wait=!el('wait').hidden;
+ if(wait||!shownImg)setBg(wait?themeImg.wait:null);else setBg(shownImg.bg,shownImg.bgPaper);
+ const lg=themeImg.logo&&assets[themeImg.logo];el('waitLogo').hidden=!lg;if(lg)el('waitLogo').src=lg;
+ document.querySelectorAll('img[data-aid]').forEach(i=>{const u=assets[i.dataset.aid];if(u&&i.src!==u){i.src=u;i.parentElement.querySelector('.ph')?.remove();i.hidden=false}})}
+function mkFigs(img){const f=(img&&Array.isArray(img.figs))?img.figs.filter(x=>x&&x.id):[];if(!f.length)return null;
+ const w=document.createElement('div');w.className='figs'+(f.length>2&&f.every(x=>x.sil)?' sils':'');
+ f.forEach(x=>{const b=document.createElement('button');b.type='button';const im=document.createElement('img');im.dataset.aid=x.id;im.alt=x.cap||'';if(x.sil)im.className='sil';
+  const u=assets[x.id];if(u)im.src=u;else{im.hidden=true;const ph=document.createElement('span');ph.className='ph';ph.textContent='画像を受信中…';b.append(ph)}
+  b.append(im);if(x.cap){const c=document.createElement('small');c.textContent=x.cap;b.append(c)}
+  b.onclick=()=>{if(!im.src)return;el('lbImg').src=im.src;el('lightbox').classList.add('open')};w.append(b)});return w}
+el('lightbox').onclick=()=>el('lightbox').classList.remove('open');
+document.addEventListener('keydown',e=>{if(e.key==='Escape')el('lightbox').classList.remove('open')});
 /* ---- history ---- */
 let hist=[],live=null,viewing=null;
 function valid(d){return d&&d.type==='show'&&typeof d.title==='string'&&Array.isArray(d.paragraphs)}
@@ -143,7 +187,7 @@ function toggleDrawer(open){const o=open===undefined?!el('drawer').classList.con
 el('btnHist').onclick=()=>{renderHist();toggleDrawer()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')toggleDrawer(false)});
 function viewPast(h){if(h===live){backToLive();return}viewing=h;paint(h,false);el('pastBar').hidden=false;el('pastText').textContent='過去の表示を見ています：'+h.title;renderHist()}
-function backToLive(){viewing=null;el('pastBar').hidden=true;if(live)paint(live,false);else show('wait');renderHist()}
+function backToLive(){viewing=null;el('pastBar').hidden=true;if(live)paint(live,false);else{show('wait');applyImages()}renderHist()}
 el('backLive').onclick=backToLive;
 /* ---- paint ---- */
 function paint(d,animate){
@@ -155,13 +199,17 @@ function paint(d,animate){
  const start=play?1500:0,step=ps.length>12?110:ps.length>6?220:350;
  ps.forEach((p,i)=>{if(play){p.classList.add('in');p.style.animationDelay=(start+i*step)+'ms'}});
  const hd=document.querySelector('.r-head');hd.classList.remove('in');hd.style.animationDelay='';if(play){void hd.offsetWidth;hd.classList.add('in');hd.style.animationDelay=(start-250)+'ms'}
- el('body').replaceChildren(...ps);show('reading');window.scrollTo({top:0});
- if(play){el('cardGroup').textContent=label;el('cardTitle').textContent=d.title;const c=el('card');c.classList.remove('play');void c.offsetWidth;c.classList.add('play')}
+ const fg=mkFigs(d.img);if(fg&&play){fg.classList.add('in');fg.style.animationDelay=(start-100)+'ms'}
+ el('body').replaceChildren(...(fg?[fg]:[]),...ps);show('reading');window.scrollTo({top:0});
+ shownImg=d.img||null;applyImages();
+ if(play){el('cardGroup').textContent=label;el('cardTitle').textContent=d.title;const im=d.img||{},cb=im.card&&assets[im.card],cf=im.cardFig&&assets[im.cardFig];el('cardBg').style.backgroundImage=cb?'url("'+cb+'")':'';el('cardBg').classList.toggle('on',!!cb);el('cardFig').hidden=!cf;if(cf)el('cardFig').src=cf;const c=el('card');c.classList.remove('play');void c.offsetWidth;c.classList.add('play')}
 }
 function render(d){
  if(!d||typeof d!=='object')return;
  if(d.type==='history'&&Array.isArray(d.items)){d.items.filter(valid).forEach(remember);return}
- if(d.type==='idle'){live=null;if(!viewing){show('wait');el('phase').textContent='';theme('')}renderHist();return}
+ if(d.type==='asset'){onAsset(d);return}
+ if(d.type==='theme'){themeImg={wait:d.wait||null,logo:d.logo||null};applyImages();return}
+ if(d.type==='idle'){live=null;if(!viewing){show('wait');el('phase').textContent='';theme('');applyImages()}renderHist();return}
  if(!valid(d))return;
  const same=live&&live.title===d.title&&JSON.stringify(live.paragraphs)===JSON.stringify(d.paragraphs);
  live=d;remember(d);
@@ -187,7 +235,7 @@ function connect(){
  if(conn){try{conn.close()}catch{}}
  conn_('接続中…');
  conn=peer.connect(PREFIX+code,{reliable:true});
- conn.on('open',()=>{gotData=true;el('joinErr').textContent='';conn_('接続中（'+code+'）','on');if(el('reading').hidden)show('wait');try{conn.send({type:'hello'})}catch{}});
+ conn.on('open',()=>{gotData=true;el('joinErr').textContent='';conn_('接続中（'+code+'）','on');if(el('reading').hidden){show('wait');applyImages()}try{conn.send({type:'hello'})}catch{}});
  conn.on('data',render);
  conn.on('close',()=>{conn_('切断されました（再接続中）','err');retry(3000)});
  conn.on('error',()=>retry(3000));
