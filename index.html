@@ -163,6 +163,13 @@ body.vn-shake .vn{animation:shake .6s cubic-bezier(.36,.07,.19,.97) both}
 @media(max-width:760px){#vnStage{gap:0;padding:6vh 1vw 0}.vfig{flex-basis:11vw;max-width:16vw;transition:filter .45s,transform .45s,flex-basis .45s,max-width .45s}.vfig.speak{flex-basis:34vw;max-width:38vw}.vn-box{padding:1.3em 1.1em 1em;font-size:var(--fs)}.vn-head{display:none}}
 body.still .vfig,body.still .vfig.enter{transition:none;animation:none}
 [hidden]{display:none!important}
+
+/* キャラクターごとのセリフのフォント */
+[data-char="監督"]{--cf:"Shippori Mincho B1",serif}[data-char="女優"]{--cf:"Kaisei Decol",serif}[data-char="モデル"]{--cf:"Zen Kaku Gothic Antique",sans-serif}
+[data-char="原作者"]{--cf:"Klee One",cursive}[data-char="マネージャー"]{--cf:"Murecho",sans-serif}[data-char="アイドル"]{--cf:"Hachi Maru Pop",cursive}[data-char="記者"]{--cf:"Yusei Magic",sans-serif}
+#body p.line .say{font-family:var(--cf,inherit)}
+.vn-box[data-char] .vn-text{font-family:var(--cf,inherit)}
+.vn-box[data-char="アイドル"] .vn-text,#body p.line[data-char="アイドル"] .say{font-size:.94em;letter-spacing:.02em}
 /* motion off */
 body.still #card{display:none}body.still .in{animation:none;opacity:1;transform:none}body.still .grain,body.still .leader::after{animation:none}
 @media(prefers-reduced-motion:reduce){#card{display:none}.in{animation:none;opacity:1;transform:none}.grain,.leader::after{animation:none}}
@@ -193,7 +200,7 @@ body.has-bg .screen{opacity:0}
 #lightbox.open{display:flex}#lightbox img{max-width:100%;max-height:100%;box-shadow:0 0 60px #000}
 body.still #bgimg{transition:none}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script></head>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600&family=Kaisei+Decol:wght@500&family=Zen+Kaku+Gothic+Antique:wght@500&family=Klee+One:wght@600&family=Murecho:wght@500&family=Hachi+Maru+Pop&family=Yusei+Magic&display=swap"></head>
 <body>
 <div id="bgimg"><i id="bgPic"></i><img id="bgFig" alt=""></div><div id="fx"></div><div id="fxSmoke"></div><div id="fxSting"></div><div id="montage" class="montage" aria-hidden="true"></div><div class="screen"></div><div class="grain"></div>
 <header class="bar top">
@@ -303,7 +310,7 @@ function render(d){
  if(d.type==='history'&&Array.isArray(d.items)){d.items.filter(valid).forEach(remember);return}
  if(d.type==='asset'){onAsset(d);return}
  if(d.type==='fx'){if(d.name==='montage')playMontage(d);else playFx(d.name,d.at);return}
- if(d.type==='vn'){if(live&&live.key===d.key){live.vnIdx=d.idx;if(!viewing&&!vnList&&!el('vn').hidden)vnGo(d.idx,true)}return}
+ if(d.type==='vn'){if(live&&live.key===d.key){live.vnIdx=d.idx;if(Array.isArray(d.sfx)&&live.vn)live.vn.sfx=d.sfx;if(!viewing&&!vnList&&!el('vn').hidden)vnGo(d.idx,true)}return}
  if(d.type==='theme'){themeImg={wait:d.wait||null,logo:d.logo||null};applyImages();return}
  if(d.type==='idle'){live=null;if(!viewing){show('wait');el('phase').textContent='';el('bottomNote').textContent='RONDO OF BETRAYAL';theme('');applyImages()}renderHist();return}
  if(!valid(d))return;
@@ -347,7 +354,12 @@ function playFx(name,at){if(at&&!sfxOnce(name+at)){soundMuteOnce=true}
 /* ---- montage (凶器・キャラクター紹介) ---- */
 let montTimer=[];
 function montClear(){montTimer.forEach(clearTimeout);montTimer=[];const m=el('montage');m.classList.remove('open','fade');m.replaceChildren();document.body.classList.remove('mont-on')}
-function sfxOnce(key){if(!key)return true;try{const v=JSON.parse(localStorage.getItem('rondo-sfx')||'{}');if(v.k===key&&Date.now()-v.t<4000)return false;localStorage.setItem('rondo-sfx',JSON.stringify({k:key,t:Date.now()}))}catch{}return true}
+/* 同じ端末で複数のタブを開いていても、音は1つのタブだけで鳴らす */
+const TAB_ID=Math.random().toString(36).slice(2)+Date.now().toString(36);const tabs={};let tabBC=null;
+try{tabBC=new BroadcastChannel('rondo-tabs');tabBC.onmessage=e=>{if(e.data&&e.data.id)tabs[e.data.id]=Date.now()};const ping=()=>{try{tabBC.postMessage({id:TAB_ID})}catch{}};ping();setInterval(ping,1500);addEventListener('pagehide',()=>{try{tabBC.postMessage({bye:TAB_ID})}catch{}})}catch{}
+if(tabBC)tabBC.addEventListener('message',e=>{if(e.data&&e.data.bye)delete tabs[e.data.bye]});
+function isLeader(){const now=Date.now();return Object.entries(tabs).filter(([id,t])=>now-t<4500).every(([id])=>TAB_ID<id)}
+function sfxOnce(key){if(!key)return true;return isLeader()}
 function thud(v,key){if(!sfxOnce(key))return;const a=soundOn&&audio();if(!a||a.state!=='running')return;const t=a.currentTime;const o=a.createOscillator();o.type='sine';o.frequency.setValueAtTime(70,t);o.frequency.exponentialRampToValueAtTime(50,t+.12);const g=a.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v||.35,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+.32);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.35)}
 function montItem(it,kind){const w=document.createElement('figure');w.className='mi '+kind;if(it.ch)w.dataset.char=it.ch;const u=assets[it.id];
  if(u){const i=document.createElement('img');i.src=u;i.alt=it.cap||'';w.append(i)}else{const s=document.createElement('div');s.className='mi-ph';w.append(s)}
@@ -367,11 +379,33 @@ const CN=/「(監督|女優|マネージャー|原作者|モデル|アイドル|
 function colorNames(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const ns=[];while(w.nextNode()){const n=w.currentNode;if(n.parentElement&&n.parentElement.closest('.cn,.speaker,figcaption'))continue;CN.lastIndex=0;if(CN.test(n.nodeValue))ns.push(n)}
  ns.forEach(n=>{const f=document.createDocumentFragment();let last=0;const t=n.nodeValue;t.replace(CN,(m,name,i)=>{f.append(t.slice(last,i)+'「');const s=document.createElement('span');s.className='cn';s.dataset.char=name;s.textContent=name;f.append(s,'」');last=i+m.length;return m});f.append(t.slice(last));n.replaceWith(f)})}
 /* ---- 読み合わせ（ノベル風） ---- */
+/* ---- セリフの効果音と文字音 ---- */
+const VOICE={'アイドル':[880,'triangle'],'モデル':[720,'triangle'],'女優':[600,'triangle'],'マネージャー':[330,'square'],'原作者':[300,'triangle'],'記者':[262,'square'],'監督':[196,'square']};
+function blip(ch){const v=VOICE[ch];const a=soundOn&&audio();if(!v||!a||a.state!=='running')return;const t=a.currentTime,f=v[0]*(0.97+Math.random()*0.06);
+ const o=a.createOscillator();o.type=v[1];o.frequency.setValueAtTime(f,t);const g=a.createGain();const vol=v[1]==='square'?0.035:0.06;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.004);g.gain.exponentialRampToValueAtTime(0.0001,t+0.045);
+ const lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3200;o.connect(lp).connect(g).connect(a.destination);o.start(t);o.stop(t+0.05)}
+function noiseBuf(a,sec){const n=Math.floor(a.sampleRate*sec),b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;return b}
+function env(a,node,t,peak,att,dec){const g=a.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+att);g.gain.exponentialRampToValueAtTime(0.0001,t+att+dec);node.connect(g);return g}
+const LINE_SFX={
+ bang(a,t,out){const n=a.createBufferSource();n.buffer=noiseBuf(a,.3);const hp=a.createBiquadFilter();hp.type='bandpass';hp.frequency.value=1800;hp.Q.value=.7;n.connect(hp);env(a,hp,t,.55,.003,.18).connect(out);n.start(t);
+  const o=a.createOscillator();o.type='sine';o.frequency.setValueAtTime(160,t);o.frequency.exponentialRampToValueAtTime(55,t+.15);env(a,o,t,.7,.003,.22).connect(out);o.start(t);o.stop(t+.3)},
+ shock(a,t,out){[155.6,233.1,311.1,329.6].forEach(f=>{const o=a.createOscillator();o.type='sawtooth';o.frequency.value=f;const lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(2600,t);lp.frequency.exponentialRampToValueAtTime(400,t+.9);o.connect(lp);env(a,lp,t,.06,.01,1.1).connect(out);o.start(t);o.stop(t+1.2)});
+  const o=a.createOscillator();o.type='sine';o.frequency.setValueAtTime(90,t);o.frequency.exponentialRampToValueAtTime(40,t+.5);env(a,o,t,.6,.005,.6).connect(out);o.start(t);o.stop(t+.7)},
+ wind(a,t,out){const n=a.createBufferSource();n.buffer=noiseBuf(a,2.4);const bp=a.createBiquadFilter();bp.type='bandpass';bp.Q.value=6;bp.frequency.setValueAtTime(500,t);bp.frequency.linearRampToValueAtTime(1300,t+.9);bp.frequency.linearRampToValueAtTime(380,t+2.2);n.connect(bp);
+  const g=a.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(.35,t+.5);g.gain.linearRampToValueAtTime(.18,t+1.4);g.gain.linearRampToValueAtTime(0.0001,t+2.3);bp.connect(g).connect(out);n.start(t);n.stop(t+2.4)},
+ chime(a,t,out){[1318.5,1760,2349.3,2637].forEach((f,i)=>{const o=a.createOscillator();o.type='sine';o.frequency.value=f;env(a,o,t+i*.06,.12,.003,.5).connect(out);o.start(t+i*.06);o.stop(t+i*.06+.6)})},
+ don(a,t,out){const o=a.createOscillator();o.type='sine';o.frequency.setValueAtTime(75,t);o.frequency.exponentialRampToValueAtTime(38,t+.6);env(a,o,t,.9,.004,.9).connect(out);o.start(t);o.stop(t+1);
+  const n=a.createBufferSource();n.buffer=noiseBuf(a,.2);const lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=500;n.connect(lp);env(a,lp,t,.4,.002,.12).connect(out);n.start(t)},
+ pop(a,t,out){const o=a.createOscillator();o.type='sine';o.frequency.setValueAtTime(520,t);o.frequency.exponentialRampToValueAtTime(1050,t+.06);env(a,o,t,.3,.003,.14).connect(out);o.start(t);o.stop(t+.2)},
+ ominous(a,t,out){[55,58.3,82.4].forEach(f=>{const o=a.createOscillator();o.type='sawtooth';o.frequency.value=f;const lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=260;o.connect(lp);const g=a.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(.09,t+1);g.gain.linearRampToValueAtTime(0.0001,t+2.6);lp.connect(g).connect(out);o.start(t);o.stop(t+2.7)})}
+};
+function lineSfx(name){if(!name||name==='none')return;if(name==='sting'){stingSound();return}const f=LINE_SFX[name];const a=soundOn&&audio();if(!f||!a||a.state!=='running')return;const c=a.createDynamicsCompressor();c.connect(a.destination);f(a,a.currentTime+.01,c)}
 let vnD=null,vnIdx=0,vnList=false,vnTimer=null,vnFull='';
 function vnLines(d){return d.paragraphs.filter(t=>typeof t==='string').map(t=>{const m=/^@([^|]+)\|(.*)$/.exec(t);if(!m)return{who:'',ch:'',text:t};const who=m[1];return{who,ch:CHARS.find(n=>who.startsWith(n))||'',text:m[2]}})}
+let vnCh='',vnOwn=true;
 function vnType(text,instant){clearInterval(vnTimer);const t=el('vnText'),box=el('vnBox');vnFull=text;box.classList.remove('done');
  if(instant){t.textContent=text;colorNames(t);box.classList.add('done');return}
- let i=0;t.textContent='';vnTimer=setInterval(()=>{i+=1;t.textContent=text.slice(0,i);if(i>=text.length){clearInterval(vnTimer);colorNames(t);box.classList.add('done')}},38)}
+ let i=0;t.textContent='';vnTimer=setInterval(()=>{i+=1;t.textContent=text.slice(0,i);const c=text[i-1];if(vnOwn&&vnCh&&c&&!/[\s　「」『』、。，．・…！？!?（）()ー〜]/.test(c))blip(vnCh);if(i>=text.length){clearInterval(vnTimer);colorNames(t);box.classList.add('done')}},38)}
 function vnGo(idx,animate){if(!vnD)return;const L=vnLines(vnD);if(!L.length)return;idx=Math.max(0,Math.min(L.length-1,idx|0));const back=idx<vnIdx;vnIdx=idx;const line=L[idx];
  const calm=still||matchMedia('(prefers-reduced-motion: reduce)').matches;
  const order=[];for(let i=0;i<=idx;i++){const c=L[i].ch;if(c&&!order.includes(c))order.push(c)}
@@ -383,6 +417,8 @@ function vnGo(idx,animate){if(!vnD)return;const L=vnLines(vnD);if(!L.length)retu
  const vn=el('vn');vn.classList.toggle('narr',!line.ch);
  const box=el('vnBox');if(line.ch)box.dataset.char=line.ch;else delete box.dataset.char;
  el('vnName').textContent=line.ch?line.who:'';el('vnCount').textContent=(idx+1)+' / '+L.length;
+ vnCh=line.ch;const lk='vn'+((vnD&&vnD.at)||'')+'#'+idx;vnOwn=sfxOnce(lk);
+ if(animate&&vnOwn){const sf=(vnD.vn&&vnD.vn.sfx&&vnD.vn.sfx[idx]);lineSfx(sf)}
  vnType(line.text,!animate||calm);
  if(animate&&!calm&&/！？|！！/.test(line.text)){document.body.classList.remove('vn-shake');void document.body.offsetWidth;document.body.classList.add('vn-shake');setTimeout(()=>document.body.classList.remove('vn-shake'),700)}
  applyImages()}
