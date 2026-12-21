@@ -85,6 +85,20 @@ main{position:relative;z-index:2;min-height:100vh;padding:calc(var(--bar) + 7vh)
 .dkeep{border-top:1px solid #1a1918;padding:14px 18px;font-size:11px;color:var(--faint);line-height:1.8}
 .dkeep b{font:600 15px Georgia,serif;letter-spacing:.25em;color:#e9e2d4;display:block;margin:2px 0 8px}
 .dkeep button{margin:0 6px 0 0}
+
+/* character figure in background */
+#bgFig{position:absolute;right:4vw;bottom:0;height:88vh;max-width:40vw;object-fit:contain;object-position:bottom;opacity:0;transition:opacity 1.6s ease;filter:drop-shadow(0 0 40px #000) saturate(.85);z-index:1}
+#bgFig.on{opacity:.30}
+@media(max-width:760px){#bgFig{right:50%;transform:translateX(50%);max-width:80vw;height:70vh}#bgFig.on{opacity:.16}}
+/* explosion fx */
+#fx{position:fixed;inset:0;z-index:9;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 55%,#fff6dc 0%,#ffb347 22%,#c2410c 45%,rgba(60,10,0,.85) 75%,#000 100%)}
+#fx.boom{animation:boomflash 1.6s ease-out forwards}
+@keyframes boomflash{0%{opacity:0}6%{opacity:.92}20%{opacity:.55}100%{opacity:0}}
+body.shake .stage,body.shake #bgimg,body.shake .top,body.shake .bottom{animation:shake .75s cubic-bezier(.36,.07,.19,.97) both}
+@keyframes shake{10%,90%{transform:translate(-2px,1px)}20%,80%{transform:translate(5px,-3px)}30%,50%,70%{transform:translate(-9px,4px)}40%,60%{transform:translate(9px,-4px)}}
+#fxSmoke{position:fixed;inset:0;z-index:8;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 70%,rgba(40,36,32,0) 0%,rgba(30,28,26,.55) 60%,rgba(10,10,10,.8) 100%)}
+#fxSmoke.on{animation:smoke 4s ease-out forwards}
+@keyframes smoke{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
 [hidden]{display:none!important}
 /* motion off */
 body.still #card{display:none}body.still .in{animation:none;opacity:1;transform:none}body.still .grain,body.still .leader::after{animation:none}
@@ -118,14 +132,14 @@ body.still #bgimg{transition:none}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script></head>
 <body>
-<div id="bgimg"><i id="bgPic"></i></div><div class="screen"></div><div class="grain"></div>
+<div id="bgimg"><i id="bgPic"></i><img id="bgFig" alt=""></div><div id="fx"></div><div id="fxSmoke"></div><div class="screen"></div><div class="grain"></div>
 <header class="bar top">
  <span class="brand">裏切りの輪舞曲</span>
  <span class="phase" id="phase"></span>
  <span class="tools">
   <span id="conn" title="接続状態"><i></i><span id="connText">未接続</span></span>
   <button id="btnSize" type="button" title="文字サイズを切り替え">文字 中</button>
-  <button id="btnMotion" type="button" aria-pressed="false" title="フェードなどの演出を止めて、本文をすぐ表示">演出オフ</button>
+  <button id="btnMotion" type="button" aria-pressed="false" title="フェードなどの演出を止めて、本文をすぐ表示">演出オフ</button><button id="btnSound" type="button" aria-pressed="true" title="爆発などの効果音のオン・オフ">音 オン</button>
   <button id="btnHist" type="button" aria-expanded="false" title="これまでに表示されたページを読み返す">履歴</button>
  </span>
 </header>
@@ -173,10 +187,11 @@ function mkLine(t){const e=document.createElement('p');const m=/^@([^|]+)\|(.*)$
 const assets={},parts={};let themeImg={wait:null,logo:null},shownImg=null;
 function onAsset(d){if(!d.id||typeof d.d!=='string')return;const p=parts[d.id]||(parts[d.id]={n:d.n,got:0,a:[]});if(p.a[d.i]===undefined){p.a[d.i]=d.d;p.got++}
  if(p.got>=p.n){delete parts[d.id];const url=p.a.join('');try{const m=/^data:([^;]+);base64,(.*)$/.exec(url);const bin=atob(m[2]);const u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);if(assets[d.id]&&assets[d.id].startsWith('blob:'))URL.revokeObjectURL(assets[d.id]);assets[d.id]=URL.createObjectURL(new Blob([u8],{type:m[1]}))}catch{assets[d.id]=url}applyImages()}}
+function setFig(id){const u=id&&assets[id],f=el('bgFig');if(u){if(f.src!==u)f.src=u;f.classList.add('on')}else f.classList.remove('on')}
 function setBg(id,paper){const u=id&&assets[id];const b=el('bgimg');if(u){el('bgPic').style.backgroundImage='url("'+u+'")';b.classList.add('on');b.classList.toggle('paper',!!paper)}else b.classList.remove('on');document.body.classList.toggle('has-bg',!!u)}
 function applyImages(){
  const wait=!el('wait').hidden;
- if(wait||!shownImg)setBg(wait?themeImg.wait:null);else setBg(shownImg.bg,shownImg.bgPaper);
+ if(wait||!shownImg){setBg(wait?themeImg.wait:null);setFig(null)}else{setBg(shownImg.bg,shownImg.bgPaper);setFig(shownImg.bgFig)}
  const lg=themeImg.logo&&assets[themeImg.logo];el('waitLogo').hidden=!lg;if(lg)el('waitLogo').src=lg;
  document.querySelectorAll('img[data-aid]').forEach(i=>{const u=assets[i.dataset.aid];if(u&&i.src!==u){i.src=u;i.parentElement.querySelector('.ph')?.remove();i.hidden=false}})}
 function mkFigs(img){const f=(img&&Array.isArray(img.figs))?img.figs.filter(x=>x&&x.id):[];if(!f.length)return null;
@@ -220,6 +235,7 @@ function render(d){
  if(!d||typeof d!=='object')return;
  if(d.type==='history'&&Array.isArray(d.items)){d.items.filter(valid).forEach(remember);return}
  if(d.type==='asset'){onAsset(d);return}
+ if(d.type==='fx'){playFx(d.name);return}
  if(d.type==='theme'){themeImg={wait:d.wait||null,logo:d.logo||null};applyImages();return}
  if(d.type==='idle'){live=null;if(!viewing){show('wait');el('phase').textContent='';el('bottomNote').textContent='RONDO OF BETRAYAL';theme('');applyImages()}renderHist();return}
  if(!valid(d))return;
@@ -228,6 +244,21 @@ function render(d){
  if(viewing){viewing=null;el('pastBar').hidden=true;toggleDrawer(false)}
  paint(d,!same);renderHist();
 }
+/* ---- effects ---- */
+const SOUNDKEY='rondo-pl-sound';let soundOn=store.get(SOUNDKEY,'1')!=='0';let actx=null;
+function paintSound(){el('btnSound').textContent=soundOn?'音 オン':'音 オフ';el('btnSound').setAttribute('aria-pressed',soundOn?'true':'false')}
+function audio(){try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();return actx}catch{return null}}
+['pointerdown','keydown'].forEach(t=>document.addEventListener(t,()=>{if(soundOn)audio()},{passive:true}));
+el('btnSound').onclick=()=>{soundOn=!soundOn;store.set(SOUNDKEY,soundOn?'1':'0');paintSound();if(soundOn)audio()};paintSound();
+function boomSound(){const a=soundOn&&audio();if(!a||a.state!=='running')return;const t=a.currentTime,sr=a.sampleRate,len=Math.floor(sr*2.6);
+ const buf=a.createBuffer(1,len,sr),d=buf.getChannelData(0);let last=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;last=(last+0.035*w)/1.035;d[i]=(last*3.2+w*0.25*Math.exp(-i/(sr*0.08)))*Math.exp(-i/(sr*0.75))}
+ const src=a.createBufferSource();src.buffer=buf;const lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(2400,t);lp.frequency.exponentialRampToValueAtTime(140,t+1.6);
+ const g=a.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.9,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+2.5);
+ const o=a.createOscillator();o.type='sine';o.frequency.setValueAtTime(70,t);o.frequency.exponentialRampToValueAtTime(28,t+0.9);const og=a.createGain();og.gain.setValueAtTime(0.0001,t);og.gain.exponentialRampToValueAtTime(0.7,t+0.015);og.gain.exponentialRampToValueAtTime(0.0001,t+1.1);
+ const comp=a.createDynamicsCompressor();src.connect(lp).connect(g).connect(comp);o.connect(og).connect(comp);comp.connect(a.destination);src.start(t);o.start(t);o.stop(t+1.2)}
+function playFx(name){if(name!=='boom')return;boomSound();if(document.body.classList.contains('still')||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ const f=el('fx'),sm=el('fxSmoke');f.classList.remove('boom');sm.classList.remove('on');void f.offsetWidth;f.classList.add('boom');sm.classList.add('on');
+ document.body.classList.remove('shake');void document.body.offsetWidth;document.body.classList.add('shake');setTimeout(()=>document.body.classList.remove('shake'),800)}
 /* ---- room code keep ---- */
 const CODEKEY='rondo-pl-room';
 function joinUrl(c){return location.origin&&location.origin!=='null'?location.origin+location.pathname+'?room='+c:location.href.split('?')[0]+'?room='+c}
