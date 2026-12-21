@@ -160,6 +160,10 @@ body.mont-on main .stage{text-shadow:0 1px 10px #000,0 0 3px #000,0 0 1px #000}
 body.vn-shake .vn{animation:shake .6s cubic-bezier(.36,.07,.19,.97) both}
 .vn-black{position:absolute;inset:0;background:#000;z-index:5;pointer-events:none;animation:vnBlack .9s ease forwards}
 @keyframes vnBlack{0%{opacity:1}55%{opacity:1}100%{opacity:0}}
+.vn-card{position:absolute;inset:0;z-index:6;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;animation:vnCard 3.3s ease forwards}
+@keyframes vnCard{0%,80%{opacity:1}100%{opacity:0}}
+#card.play.long{animation-duration:2.5s}
+.vn.intro .vn-box{opacity:0}.vn .vn-box{transition:opacity .5s}
 @media(max-width:760px){#vnStage{gap:0;padding:6vh 1vw 0}.vfig{flex-basis:11vw;max-width:16vw;transition:filter .45s,transform .45s,flex-basis .45s,max-width .45s}.vfig.speak{flex-basis:34vw;max-width:38vw}.vn-box{padding:1.3em 1.1em 1em;font-size:var(--fs)}.vn-head{display:none}}
 body.still .vfig,body.still .vfig.enter{transition:none;animation:none}
 [hidden]{display:none!important}
@@ -292,10 +296,11 @@ function backToLive(){viewing=null;el('pastBar').hidden=true;if(live)paint(live,
 el('backLive').onclick=backToLive;
 /* ---- paint ---- */
 function paint(d,animate){
+ if(!d.vn||viewing||vnList)el('card').classList.remove('long');
  const label=theme(d.group);
  el('phase').textContent=[d.group,d.tab&&d.tab!==d.title?d.tab:''].filter(Boolean).join('　｜　');el('bottomNote').textContent=(matchMedia('(max-width:480px)').matches?'裏切りの輪舞曲 · ':'')+label;
  el('rGroup').textContent=label;el('title').textContent=d.title;
- if(d.vn&&!viewing&&!vnList){shownImg=d.img||null;paintVN(d,animate,label);if(animate&&!still){el('cardGroup').textContent=label;el('cardTitle').textContent=d.title;el('cardBg').classList.remove('on');el('cardFig').hidden=true;const c=el('card');c.classList.remove('play');void c.offsetWidth;c.classList.add('play')}return}
+ if(d.vn&&!viewing&&!vnList){shownImg=d.img||null;paintVN(d,animate,label);if(animate&&!still){el('cardGroup').textContent=label;el('cardTitle').textContent=d.title;el('cardBg').classList.remove('on');el('cardFig').hidden=true;const c=el('card');c.classList.remove('play');void c.offsetWidth;c.classList.toggle('long',!(+d.vnIdx));c.classList.add('play')}return}
  el('vnBack').hidden=!(d.vn&&!viewing&&vnList);
  const ps=d.paragraphs.filter(p=>typeof p==='string').map(mkLine);
  const play=animate&&!still&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -312,7 +317,7 @@ function render(d){
  if(d.type==='history'&&Array.isArray(d.items)){d.items.filter(valid).forEach(remember);return}
  if(d.type==='asset'){onAsset(d);return}
  if(d.type==='fx'){if(d.name==='montage')playMontage(d);else playFx(d.name,d.at);return}
- if(d.type==='vn'){if(live&&live.key===d.key){live.vnIdx=d.idx;if(Array.isArray(d.sfx)&&live.vn)live.vn.sfx=d.sfx;if(!viewing&&!vnList&&!el('vn').hidden)vnGo(d.idx,true)}return}
+ if(d.type==='vn'){if(live&&live.key===d.key){live.vnIdx=d.idx;if(Array.isArray(d.sfx)&&live.vn)live.vn.sfx=d.sfx;if(!viewing&&!vnList&&!el('vn').hidden){vnIntroEnd();vnGo(d.idx,true)}}return}
  if(d.type==='theme'){themeImg={wait:d.wait||null,logo:d.logo||null};applyImages();return}
  if(d.type==='idle'){live=null;if(!viewing){show('wait');el('phase').textContent='';el('bottomNote').textContent='RONDO OF BETRAYAL';theme('');applyImages()}renderHist();return}
  if(!valid(d))return;
@@ -429,9 +434,17 @@ function vnGo(idx,animate){if(!vnD)return;const L=vnLines(vnD);if(!L.length)retu
  vnType(line.text,!animate||calm);
  if(animate&&!calm&&/！？|！！/.test(line.text)){document.body.classList.remove('vn-shake');void document.body.offsetWidth;document.body.classList.add('vn-shake');setTimeout(()=>document.body.classList.remove('vn-shake'),700)}
  applyImages()}
-function paintVN(d,animate,label){vnD=d;show('vn');el('vnGroup').textContent=label;el('vnTitle').textContent=d.title;el('vnBack').hidden=true;
+let vnIntroT=null;
+function vnIntroEnd(){clearTimeout(vnIntroT);vnIntroT=null;el('vn').classList.remove('intro');el('vn').querySelectorAll('.vn-card').forEach(n=>n.remove())}
+function paintVN(d,animate,label){vnD=d;show('vn');el('vnGroup').textContent=label;el('vnTitle').textContent=d.title;el('vnBack').hidden=true;vnIntroEnd();
+ const first=+d.vnIdx||0;
+ /* 開始時：タイトルを見せる → 消える → 一呼吸 → 地の文 */
+ if(animate&&!still&&first===0){el('vnStage').replaceChildren();el('vnText').textContent='';el('vnName').textContent='';el('vnCount').textContent='';
+  const c=document.createElement('div');c.className='vn-card';
+  const v=el('vn');v.classList.add('intro');v.append(c);vnIdx=0;
+  vnIntroT=setTimeout(()=>{vnIntroEnd();vnGo(Math.max(0,+(live&&live.key===d.key?live.vnIdx:0)||0),true)},3300);return}
  if(animate&&!still){el('vnStage').replaceChildren();const b=document.createElement('div');b.className='vn-black';el('vn').append(b);setTimeout(()=>b.remove(),1000)}
- vnIdx=0;vnGo(+d.vnIdx||0,animate)}
+ vnIdx=0;vnGo(first,animate)}
 el('vnBox').onclick=()=>{if(!el('vnBox').classList.contains('done')){clearTimeout(vnTimer);el('vnText').textContent=vnFull;colorNames(el('vnText'));el('vnBox').classList.add('done')}};
 el('vnAll').onclick=()=>{if(!vnD)return;vnList=true;paint(vnD,false);el('vnBack').hidden=false};
 el('vnBackBtn').onclick=()=>{vnList=false;if(live&&live.vn&&!viewing)paint(live,false)};
