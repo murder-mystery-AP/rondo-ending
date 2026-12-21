@@ -73,6 +73,18 @@ main{position:relative;z-index:2;min-height:100vh;padding:calc(var(--bar) + 7vh)
 #hist li button small{display:block;font-size:10px;color:var(--faint);letter-spacing:.15em;margin-bottom:3px}
 #hist li.cur button{color:#fff;box-shadow:inset 2px 0 0 var(--tint)}
 #hist .empty{color:var(--faint);font-size:12px;padding:14px 10px}
+
+/* code keep */
+.saved{margin:22px auto 0;max-width:340px;border:1px solid #2a2824;border-radius:6px;padding:14px 16px;font:12px "Yu Gothic UI",sans-serif;color:var(--dim);text-align:center;line-height:1.8}
+.saved b{font:600 18px Georgia,serif;letter-spacing:.25em;color:#efe9df;display:block;margin:4px 0 10px}
+.saved button{font:13px "Yu Gothic UI",sans-serif;padding:8px 18px;background:#e9e2d4;color:#111;border:0;border-radius:4px;cursor:pointer}
+.roomline{margin-top:26px;font:11px "Yu Gothic UI",sans-serif;color:var(--faint);letter-spacing:.1em}
+.roomline b{font:600 13px Georgia,serif;letter-spacing:.25em;color:var(--dim);margin:0 6px}
+.roomline button,.dkeep button{font:11px "Yu Gothic UI",sans-serif;background:transparent;color:var(--dim);border:1px solid #2e2c28;border-radius:4px;padding:4px 10px;cursor:pointer;margin-left:6px}
+.roomline button:hover,.dkeep button:hover{color:#fff;border-color:#555}
+.dkeep{border-top:1px solid #1a1918;padding:14px 18px;font-size:11px;color:var(--faint);line-height:1.8}
+.dkeep b{font:600 15px Georgia,serif;letter-spacing:.25em;color:#e9e2d4;display:block;margin:2px 0 8px}
+.dkeep button{margin:0 6px 0 0}
 [hidden]{display:none!important}
 /* motion off */
 body.still #card{display:none}body.still .in{animation:none;opacity:1;transform:none}body.still .grain,body.still .leader::after{animation:none}
@@ -120,8 +132,8 @@ body.still #bgimg{transition:none}
 <div id="card" aria-hidden="true"><div class="cbg" id="cardBg"></div><img id="cardFig" class="cfig" alt="" hidden><div class="rule"></div><div class="cg" id="cardGroup"></div><h2 id="cardTitle"></h2><div class="rule"></div></div>
 <main><div class="stage">
  <section id="join" class="join center"><div class="kicker">RONDO OF BETRAYAL</div><h1>裏切りの輪舞曲</h1><p>GMから伝えられたルームコードを入力してください。</p>
-  <form id="joinForm"><input id="codeInput" maxlength="6" autocomplete="off" placeholder="ABC123" aria-label="ルームコード"><button>参加</button></form><div id="joinErr" class="err" role="status"></div></section>
- <section id="wait" class="wait center" hidden><img id="waitLogo" class="logo" alt="裏切りの輪舞曲" hidden><div class="leader" aria-hidden="true"></div><div class="kicker">NOW PREPARING</div><h2>上映準備中</h2><p>まもなく始まります。<br>このままページを開いてお待ちください。</p></section>
+  <form id="joinForm"><input id="codeInput" maxlength="6" autocomplete="off" placeholder="ABC123" aria-label="ルームコード"><button>参加</button></form><div id="joinErr" class="err" role="status"></div><div id="savedBox" class="saved" hidden>前回参加したルーム<b id="savedCode"></b><button type="button" id="savedJoin">このコードで再接続</button></div></section>
+ <section id="wait" class="wait center" hidden><img id="waitLogo" class="logo" alt="裏切りの輪舞曲" hidden><div class="leader" aria-hidden="true"></div><div class="kicker">NOW PREPARING</div><h2>上映準備中</h2><p>まもなく始まります。<br>このままページを開いてお待ちください。</p><div class="roomline" id="roomLine" hidden>ルームコード<b id="roomCode"></b><button type="button" id="copyJoin">参加URLをコピー</button></div></section>
  <article id="reading" hidden aria-live="polite">
   <div id="pastBar" class="past" hidden><span id="pastText">過去の表示を見ています</span><button id="backLive" type="button">最新の表示に戻る</button></div>
   <header class="r-head"><div class="cg" id="rGroup"></div><h2 id="title"></h2><div class="rule"></div></header>
@@ -130,7 +142,7 @@ body.still #bgimg{transition:none}
 </div></main>
 <footer class="bar bottom"><span class="bottom-note" id="bottomNote">RONDO OF BETRAYAL</span></footer>
 <div id="lightbox" role="dialog" aria-label="画像の拡大表示"><img id="lbImg" alt=""></div>
-<aside id="drawer" aria-label="これまでの表示"><h3>これまでの表示</h3><ul id="hist"><li class="empty">まだ表示されたページはありません。</li></ul></aside>
+<aside id="drawer" aria-label="これまでの表示"><h3>これまでの表示</h3><ul id="hist"><li class="empty">まだ表示されたページはありません。</li></ul><div class="dkeep" id="dKeep" hidden>再接続用のルームコード<b id="dCode"></b><button type="button" id="dCopy">参加URLをコピー</button><button type="button" id="dCopyCode">コードをコピー</button><br>画面が固まったときや、ブラウザを閉じてしまったときは、このURLを開き直すと元の画面に戻れます。</div></aside>
 <script>(function(){
 const PREFIX='rondo-ending-';const el=id=>document.getElementById(id);
 let peer=null,conn=null,code='',timer=null,gotData=false;
@@ -216,6 +228,16 @@ function render(d){
  if(viewing){viewing=null;el('pastBar').hidden=true;toggleDrawer(false)}
  paint(d,!same);renderHist();
 }
+/* ---- room code keep ---- */
+const CODEKEY='rondo-pl-room';
+function joinUrl(c){return location.origin&&location.origin!=='null'?location.origin+location.pathname+'?room='+c:location.href.split('?')[0]+'?room='+c}
+function keepCode(c){store.set(CODEKEY,JSON.stringify({c,t:Date.now()}));['roomCode','dCode'].forEach(i=>el(i).textContent=c);el('roomLine').hidden=false;el('dKeep').hidden=false}
+function savedCode(){try{const v=JSON.parse(store.get(CODEKEY,'null'));return v&&/^[A-Z2-9]{6}$/.test(v.c)?v:null}catch{return null}}
+async function copyTxt(t,msg){let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();try{ok=document.execCommand('copy')}catch{}a.remove()}
+ conn_(ok?msg:'コピーできませんでした：'+t,ok?el('conn').className:'err');setTimeout(()=>{if(conn&&conn.open)conn_('接続中（'+code+'）','on')},2500)}
+el('copyJoin').onclick=el('dCopy').onclick=()=>code&&copyTxt(joinUrl(code),'参加URLをコピーしました');
+el('dCopyCode').onclick=()=>code&&copyTxt(code,'コードをコピーしました');
+el('savedJoin').onclick=()=>{const v=savedCode();if(v){el('codeInput').value=v.c;join(v.c)}};
 /* ---- connection ---- */
 function retry(ms){clearTimeout(timer);timer=setTimeout(connect,ms||3000)}
 function connect(){
@@ -243,7 +265,7 @@ function connect(){
 function join(c){
  c=String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
  if(c.length!==6){el('joinErr').textContent='6文字のコードを入力してください。';return}
- code=c;try{history.replaceState(null,'','?room='+c)}catch{}
+ code=c;try{history.replaceState(null,'','?room='+c)}catch{}keepCode(c);el('savedBox').hidden=true;
  el('joinErr').textContent='';conn_('接続中…');connect();
 }
 el('joinForm').onsubmit=e=>{e.preventDefault();join(el('codeInput').value)};
@@ -253,6 +275,9 @@ if(window.__RONDO_PREVIEW){
  window.addEventListener('message',e=>{const m=e.data;if(!m||!m.__rondo)return;if(m.reset){hist=[];live=null;viewing=null;el('pastBar').hidden=true;renderHist()}if(m.msg)render(m.msg)});
  try{parent.postMessage({__rondoReady:true},'*')}catch{}
 }else{
-const q=new URLSearchParams(location.search).get('room');if(q){el('codeInput').value=q;join(q)}
+const q=new URLSearchParams(location.search).get('room');
+if(q){el('codeInput').value=q;join(q)}
+else{const v=savedCode();if(v){el('savedCode').textContent=v.c;el('codeInput').value=v.c;
+ if(Date.now()-v.t<12*3600*1000){join(v.c);el('joinErr').textContent='前回のルーム（'+v.c+'）に自動で再接続しています…'}else el('savedBox').hidden=false}}
 }
 })();</script></body></html>
