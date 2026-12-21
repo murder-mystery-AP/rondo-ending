@@ -169,7 +169,9 @@ body.still .vfig,body.still .vfig.enter{transition:none;animation:none}
 [data-char="原作者"]{--cf:"Klee One",cursive}[data-char="マネージャー"]{--cf:"Murecho",sans-serif}[data-char="アイドル"]{--cf:"Hachi Maru Pop",cursive}[data-char="記者"]{--cf:"Yusei Magic",sans-serif}
 #body p.line .say{font-family:var(--cf,inherit)}
 .vn-box[data-char] .vn-text{font-family:var(--cf,inherit)}
-.vn-box[data-char="アイドル"] .vn-text,#body p.line[data-char="アイドル"] .say{font-size:.94em;letter-spacing:.02em}
+#body p.line[data-char="アイドル"] .say{font-size:.94em;letter-spacing:.02em}
+.vn-text{font-size:1.2em}.vn-box{min-height:calc(var(--fs) * 7.6)}
+.vn-box[data-char="アイドル"] .vn-text{font-size:1.13em;letter-spacing:.02em}
 /* motion off */
 body.still #card{display:none}body.still .in{animation:none;opacity:1;transform:none}body.still .grain,body.still .leader::after{animation:none}
 @media(prefers-reduced-motion:reduce){#card{display:none}.in{animation:none;opacity:1;transform:none}.grain,.leader::after{animation:none}}
@@ -403,9 +405,14 @@ function lineSfx(name){if(!name||name==='none')return;if(name==='sting'){stingSo
 let vnD=null,vnIdx=0,vnList=false,vnTimer=null,vnFull='';
 function vnLines(d){return d.paragraphs.filter(t=>typeof t==='string').map(t=>{const m=/^@([^|]+)\|(.*)$/.exec(t);if(!m)return{who:'',ch:'',text:t};const who=m[1];return{who,ch:CHARS.find(n=>who.startsWith(n))||'',text:m[2]}})}
 let vnCh='',vnOwn=true;
-function vnType(text,instant){clearInterval(vnTimer);const t=el('vnText'),box=el('vnBox');vnFull=text;box.classList.remove('done');
+function vnType(text,instant){clearTimeout(vnTimer);const t=el('vnText'),box=el('vnBox');vnFull=text;box.classList.remove('done');
  if(instant){t.textContent=text;colorNames(t);box.classList.add('done');return}
- let i=0;t.textContent='';vnTimer=setInterval(()=>{i+=1;t.textContent=text.slice(0,i);const c=text[i-1];if(vnOwn&&vnCh&&c&&!/[\s　「」『』、。，．・…！？!?（）()ー〜]/.test(c))blip(vnCh);if(i>=text.length){clearInterval(vnTimer);colorNames(t);box.classList.add('done')}},38)}
+ /* 句読点や「……」「・・・」では間をとる（たっぷりめ） */
+ const PAUSE=c=>/[、，,]/.test(c)?225:/[。．！？!?]/.test(c)?600:/[…・‥]/.test(c)?300:0;
+ let i=0;t.textContent='';const step=()=>{i+=1;t.textContent=text.slice(0,i);const c=text[i-1],n=text[i]||'';if(vnOwn&&vnCh&&c&&!/[\s　「」『』、。，．・…‥！？!?（）()ー〜]/.test(c))blip(vnCh);if(i>=text.length){colorNames(t);box.classList.add('done');return}
+  let w=PAUSE(c);if(w&&/[。．！？!?]/.test(c)&&/[！？!?。」』）)]/.test(n))w=0;/* 「！？」の途中や閉じかっこの前は止めない */
+  if(!w&&/[」』）)]/.test(c)&&/[。．！？!?]/.test(text[i-2]||''))w=600;
+  vnTimer=setTimeout(step,38+w)};vnTimer=setTimeout(step,38)}
 function vnGo(idx,animate){if(!vnD)return;const L=vnLines(vnD);if(!L.length)return;idx=Math.max(0,Math.min(L.length-1,idx|0));const back=idx<vnIdx;vnIdx=idx;const line=L[idx];
  const calm=still||matchMedia('(prefers-reduced-motion: reduce)').matches;
  const order=[];for(let i=0;i<=idx;i++){const c=L[i].ch;if(c&&!order.includes(c))order.push(c)}
@@ -425,7 +432,7 @@ function vnGo(idx,animate){if(!vnD)return;const L=vnLines(vnD);if(!L.length)retu
 function paintVN(d,animate,label){vnD=d;show('vn');el('vnGroup').textContent=label;el('vnTitle').textContent=d.title;el('vnBack').hidden=true;
  if(animate&&!still){el('vnStage').replaceChildren();const b=document.createElement('div');b.className='vn-black';el('vn').append(b);setTimeout(()=>b.remove(),1000)}
  vnIdx=0;vnGo(+d.vnIdx||0,animate)}
-el('vnBox').onclick=()=>{if(!el('vnBox').classList.contains('done')){clearInterval(vnTimer);el('vnText').textContent=vnFull;colorNames(el('vnText'));el('vnBox').classList.add('done')}};
+el('vnBox').onclick=()=>{if(!el('vnBox').classList.contains('done')){clearTimeout(vnTimer);el('vnText').textContent=vnFull;colorNames(el('vnText'));el('vnBox').classList.add('done')}};
 el('vnAll').onclick=()=>{if(!vnD)return;vnList=true;paint(vnD,false);el('vnBack').hidden=false};
 el('vnBackBtn').onclick=()=>{vnList=false;if(live&&live.vn&&!viewing)paint(live,false)};
 /* ---- room code keep ---- */
