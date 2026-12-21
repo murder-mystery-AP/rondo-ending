@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>裏切りの輪舞曲｜プレイヤー画面</title>
+<style>
+:root{--ink:#f1ece2;--dim:#9c968c;--faint:#5c5852;--tint:#8c939b;--fs:19px;--bar:52px}
+*{box-sizing:border-box}
+html,body{margin:0;background:#050506;color:var(--ink)}
+body{font-family:"Yu Mincho","Hiragino Mincho ProN","MS PMincho",serif;min-height:100vh;overflow-x:hidden;transition:background .8s}
+/* scene tint + vignette + grain */
+.screen{position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse 85% 65% at 50% 45%,color-mix(in srgb,var(--tint) 16%,#111) 0%,#08080a 62%,#030304 100%);transition:background 1.2s}
+.grain{position:fixed;inset:-50%;pointer-events:none;z-index:1;opacity:.07;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");animation:grain 1.2s steps(6) infinite}
+@keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-3%)}60%{transform:translate(-2%,-1%)}80%{transform:translate(3%,2%)}100%{transform:translate(0,0)}}
+/* letterbox bars */
+.bar{position:fixed;left:0;right:0;height:var(--bar);background:#000;z-index:5;display:flex;align-items:center;padding:0 18px;gap:14px;font:12px "Yu Gothic UI","Hiragino Sans","Meiryo",sans-serif;color:var(--dim)}
+.bar.top{top:0;border-bottom:1px solid #151517}.bar.bottom{bottom:0;border-top:1px solid #151517;justify-content:center}
+.brand{letter-spacing:.3em;color:#cfc8bb;white-space:nowrap}
+.phase{flex:1;text-align:center;letter-spacing:.12em;color:color-mix(in srgb,var(--tint) 70%,#fff);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tools{display:flex;gap:6px;align-items:center}
+.tools button{background:transparent;border:1px solid #2a2a2e;color:#bdb6aa;border-radius:4px;padding:5px 9px;font:inherit;cursor:pointer}
+.tools button:hover{border-color:#5a5650;color:#fff}.tools button:focus-visible{outline:2px solid var(--tint);outline-offset:2px}
+.tools button[aria-pressed="true"]{border-color:var(--tint);color:#fff}
+#conn{display:flex;align-items:center;gap:6px;white-space:nowrap}#conn i{width:7px;height:7px;border-radius:50%;background:#555}#conn.on i{background:#7fbf6e;box-shadow:0 0 6px #7fbf6e}#conn.err i{background:#d0485a}
+.bottom-note{letter-spacing:.2em;color:var(--faint);font-size:11px}
+/* stage */
+main{position:relative;z-index:2;min-height:100vh;padding:calc(var(--bar) + 7vh) 22px calc(var(--bar) + 9vh);display:flex;flex-direction:column;align-items:center}
+.stage{width:100%;max-width:38em;font-size:var(--fs)}
+/* join / wait */
+.center{min-height:60vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.kicker{font:11px Georgia,serif;letter-spacing:.6em;color:var(--dim);margin-bottom:18px}
+.join h1{font-weight:500;font-size:30px;letter-spacing:.35em;margin:0 0 14px;color:#f4efe6}
+.join p{font:13px "Yu Gothic UI","Hiragino Sans",sans-serif;color:var(--dim);margin:0 0 30px}
+.join form{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.join input{font:600 22px Georgia,serif;letter-spacing:.35em;text-transform:uppercase;width:220px;text-align:center;padding:11px;border:1px solid #3a3833;border-radius:3px;background:#0c0c0e;color:#f4efe6}
+.join input::placeholder{color:#3d3b37}
+.join button{font:14px "Yu Gothic UI",sans-serif;letter-spacing:.2em;padding:11px 22px;border-radius:3px;border:1px solid #d9d2c4;background:#d9d2c4;color:#0a0a0a;cursor:pointer}
+.join input:focus-visible,.join button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.err{font:12px "Yu Gothic UI",sans-serif;color:#e48a95;margin-top:16px;min-height:1em;max-width:30em}
+.leader{width:96px;height:96px;border-radius:50%;border:1px solid #3b3934;position:relative;margin-bottom:30px}
+.leader::before{content:"";position:absolute;inset:6px;border-radius:50%;border:1px solid #26251f}
+.leader::after{content:"";position:absolute;left:50%;top:50%;width:1px;height:44px;background:linear-gradient(#e9e2d4,transparent);transform-origin:top;animation:sweep 2.4s linear infinite}
+@keyframes sweep{to{transform:rotate(360deg)}}
+.wait h2{font-weight:500;font-size:26px;letter-spacing:.5em;margin:0 0 14px;padding-left:.5em;color:#efe9df}
+.wait p{font:12px "Yu Gothic UI",sans-serif;color:var(--dim);line-height:2;margin:0}
+/* title card */
+#card{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;opacity:0}
+#card .rule{width:56px;height:1px;background:color-mix(in srgb,var(--tint) 60%,#fff);opacity:.7}
+#card .cg{font:11px Georgia,serif;letter-spacing:.6em;color:var(--dim);margin:18px 0 10px}
+#card h2{font-weight:500;font-size:clamp(24px,4.4vw,40px);letter-spacing:.3em;margin:0 0 18px;padding-left:.3em;text-align:center;color:#f6f1e8}
+#card.play{animation:card 1.7s ease both}
+@keyframes card{0%{opacity:0;transform:scale(.985)}22%{opacity:1;transform:none}72%{opacity:1}100%{opacity:0}}
+/* reading */
+.r-head{text-align:center;margin:0 0 2.2em}
+.r-head .cg{font:11px Georgia,serif;letter-spacing:.5em;color:var(--dim);margin-bottom:12px}
+.r-head h2{font-weight:500;font-size:1.45em;letter-spacing:.22em;margin:0;color:#f6f1e8}
+.r-head .rule{width:40px;height:1px;margin:16px auto 0;background:color-mix(in srgb,var(--tint) 60%,#fff);opacity:.6}
+#body p{line-height:2.15;letter-spacing:.04em;margin:0 0 1.05em;overflow-wrap:anywhere;color:var(--ink);text-shadow:0 1px 2px #000}
+#body p.end{text-align:center;letter-spacing:.4em;margin-top:2em;color:#fff}
+.in{opacity:0;transform:translateY(6px);animation:rise .9s ease forwards}
+@keyframes rise{to{opacity:1;transform:none}}
+#body p.line{display:grid;grid-template-columns:7.2em 1fr;gap:0 1em;padding-left:.9em;border-left:2px solid var(--c,#555)}
+#body p.line .speaker{font:700 .7em/2.6 "Yu Gothic UI","Hiragino Sans",sans-serif;color:var(--c,#999);letter-spacing:.06em}
+#body p.line .say{color:color-mix(in srgb,var(--c,#fff) 35%,#f3eee6)}
+#body p.line.wide{display:block}#body p.line.wide .speaker{display:block;line-height:1.8}
+[data-char="監督"]{--c:#e0b386}[data-char="女優"]{--c:#ff8a7c}[data-char="モデル"]{--c:#d3a2f0}[data-char="原作者"]{--c:#a6dc86}[data-char="マネージャー"]{--c:#8fc2f5}[data-char="アイドル"]{--c:#ff9fcf}[data-char="記者"]{--c:#f5d76a}[data-char="カメラマン"],[data-char="プロデューサー"]{--c:#c9bfb2}
+.past{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 2em;padding:9px 12px;border:1px solid #2f2d29;border-radius:4px;font:12px "Yu Gothic UI",sans-serif;color:#d8cfbf;background:#0d0d0f}
+.past button{background:#d9d2c4;color:#0a0a0a;border:0;border-radius:3px;padding:6px 10px;font:inherit;cursor:pointer}
+/* history drawer */
+#drawer{position:fixed;top:var(--bar);bottom:var(--bar);right:0;width:min(330px,86vw);z-index:6;background:#0b0b0d;border-left:1px solid #1f1e1c;transform:translateX(100%);transition:transform .3s ease;display:flex;flex-direction:column;font-family:"Yu Gothic UI","Hiragino Sans",sans-serif}
+#drawer.open{transform:none}
+#drawer h3{margin:0;padding:16px 18px;font-size:12px;letter-spacing:.3em;color:var(--dim);border-bottom:1px solid #1a1918;font-weight:500}
+#hist{list-style:none;margin:0;padding:8px;overflow:auto;flex:1}
+#hist li button{width:100%;text-align:left;background:transparent;border:0;border-radius:4px;color:#d8d1c4;padding:10px 10px;cursor:pointer;font:13px inherit;display:block}
+#hist li button:hover,#hist li button:focus-visible{background:#17171a;outline:none}
+#hist li button small{display:block;font-size:10px;color:var(--faint);letter-spacing:.15em;margin-bottom:3px}
+#hist li.cur button{color:#fff;box-shadow:inset 2px 0 0 var(--tint)}
+#hist .empty{color:var(--faint);font-size:12px;padding:14px 10px}
+[hidden]{display:none!important}
+/* motion off */
+body.still #card{display:none}body.still .in{animation:none;opacity:1;transform:none}body.still .grain,body.still .leader::after{animation:none}
+@media(prefers-reduced-motion:reduce){#card{display:none}.in{animation:none;opacity:1;transform:none}.grain,.leader::after{animation:none}}
+@media(max-width:480px){.brand{display:none}.phase{text-align:left}}@media(max-width:640px){:root{--bar:46px}.brand{letter-spacing:.15em;font-size:11px}.bar.top{padding:0 10px;gap:8px}.phase{font-size:11px;letter-spacing:.05em}.tools button{padding:4px 7px}#conn span{display:none}main{padding-left:16px;padding-right:16px}#body p.line{display:block}#body p.line .speaker{display:block;line-height:1.8}.join input{width:180px;font-size:18px}.wait h2{font-size:21px;letter-spacing:.3em}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script></head>
+<body>
+<div class="screen"></div><div class="grain"></div>
+<header class="bar top">
+ <span class="brand">裏切りの輪舞曲</span>
+ <span class="phase" id="phase"></span>
+ <span class="tools">
+  <span id="conn" title="接続状態"><i></i><span id="connText">未接続</span></span>
+  <button id="btnSize" type="button" title="文字サイズを切り替え">文字 中</button>
+  <button id="btnMotion" type="button" aria-pressed="false" title="フェードなどの演出を止めて、本文をすぐ表示">演出オフ</button>
+  <button id="btnHist" type="button" aria-expanded="false" title="これまでに表示されたページを読み返す">履歴</button>
+ </span>
+</header>
+<div id="card" aria-hidden="true"><div class="rule"></div><div class="cg" id="cardGroup"></div><h2 id="cardTitle"></h2><div class="rule"></div></div>
+<main><div class="stage">
+ <section id="join" class="join center"><div class="kicker">RONDO OF BETRAYAL</div><h1>裏切りの輪舞曲</h1><p>GMから伝えられたルームコードを入力してください。</p>
+  <form id="joinForm"><input id="codeInput" maxlength="6" autocomplete="off" placeholder="ABC123" aria-label="ルームコード"><button>参加</button></form><div id="joinErr" class="err" role="status"></div></section>
+ <section id="wait" class="wait center" hidden><div class="leader" aria-hidden="true"></div><div class="kicker">NOW PREPARING</div><h2>上映準備中</h2><p>まもなく始まります。<br>このままページを開いてお待ちください。</p></section>
+ <article id="reading" hidden aria-live="polite">
+  <div id="pastBar" class="past" hidden><span id="pastText">過去の表示を見ています</span><button id="backLive" type="button">最新の表示に戻る</button></div>
+  <header class="r-head"><div class="cg" id="rGroup"></div><h2 id="title"></h2><div class="rule"></div></header>
+  <div id="body"></div>
+ </article>
+</div></main>
+<footer class="bar bottom"><span class="bottom-note" id="bottomNote">RONDO OF BETRAYAL</span></footer>
+<aside id="drawer" aria-label="これまでの表示"><h3>これまでの表示</h3><ul id="hist"><li class="empty">まだ表示されたページはありません。</li></ul></aside>
+<script>(function(){
+const PREFIX='rondo-ending-';const el=id=>document.getElementById(id);
+let peer=null,conn=null,code='',timer=null,gotData=false;
+const NET='中継サーバーにつながりません。ブラウザ（Chrome / Edge / Safari）で直接開いているか、回線がブロックしていないか確認してください。自動で再試行します。';
+const EXPLAIN={'network':NET,'server-error':NET,'socket-error':NET,'socket-closed':NET,'browser-incompatible':'このブラウザはリアルタイム通信に対応していません。Chrome / Edge / Safari の最新版で開いてください。','webrtc':'通信の確立に失敗しました。回線を変えるか、ページを再読み込みしてください。'};
+let framed=false;try{framed=window.top!==window.self}catch{framed=true}
+const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch{return d}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+function conn_(t,k){el('connText').textContent=t;el('conn').className=k||'';el('conn').title=t}
+function show(which){for(const id of ['join','wait','reading'])el(id).hidden=id!==which}
+/* ---- scene theme ---- */
+const THEMES=[[/調査|議論/,'#3d78b8','INVESTIGATION'],[/投票後/,'#b04848','AFTER THE VOTE'],[/エンディング/,'#c9a45c','ENDING'],[/感想戦/,'#8c939b','COMMENTARY'],[/ルール/,'#8c939b','RULES'],[/開始前|準備/,'#8c939b','PROLOGUE']];
+function theme(group){const t=THEMES.find(([re])=>re.test(group||''))||[null,'#8c939b','RONDO OF BETRAYAL'];document.documentElement.style.setProperty('--tint',t[1]);return t[2]}
+/* ---- settings ---- */
+const SIZES=[['小','16px'],['中','19px'],['大','23px']];let sizeIdx=Math.min(2,Math.max(0,Number(store.get('rondo-pl-size','1'))||0));
+function applySize(){document.documentElement.style.setProperty('--fs',SIZES[sizeIdx][1]);el('btnSize').textContent='文字 '+SIZES[sizeIdx][0]}
+el('btnSize').onclick=()=>{sizeIdx=(sizeIdx+1)%3;store.set('rondo-pl-size',String(sizeIdx));applySize()};
+let still=store.get('rondo-pl-still','0')==='1';
+function applyMotion(){document.body.classList.toggle('still',still);el('btnMotion').setAttribute('aria-pressed',String(still));el('btnMotion').textContent=still?'演出オン':'演出オフ';el('btnMotion').title=still?'フェードなどの演出を元に戻す':'フェードなどの演出を止めて、本文をすぐ表示'}
+el('btnMotion').onclick=()=>{still=!still;store.set('rondo-pl-still',still?'1':'0');applyMotion()};
+applySize();applyMotion();
+/* ---- lines ---- */
+const CHARS=['監督','女優','モデル','原作者','マネージャー','アイドル','記者','カメラマン','プロデューサー'];
+function mkLine(t){const e=document.createElement('p');const m=/^@([^|]+)\|(.*)$/.exec(t);
+ if(!m){e.textContent=t;if(/「裏切りの輪舞曲」\s*END$/.test(t))e.className='end';return e}
+ const who=m[1],c=CHARS.find(n=>who.startsWith(n))||'';e.className='line'+(who.length>6?' wide':'');if(c)e.dataset.char=c;
+ const a=document.createElement('span');a.className='speaker';a.textContent=who;const b=document.createElement('span');b.className='say';b.textContent=m[2];e.append(a,b);return e}
+/* ---- history ---- */
+let hist=[],live=null,viewing=null;
+function valid(d){return d&&d.type==='show'&&typeof d.title==='string'&&Array.isArray(d.paragraphs)}
+function remember(d){const k=d.key||d.title;const i=hist.findIndex(h=>(h.key||h.title)===k);if(i>=0)hist[i]=d;else hist.push(d);renderHist()}
+function renderHist(){const ul=el('hist');ul.replaceChildren();
+ if(!hist.length){const li=document.createElement('li');li.className='empty';li.textContent='まだ表示されたページはありません。';ul.append(li);return}
+ hist.forEach(h=>{const li=document.createElement('li');if(viewing===h||(!viewing&&live===h))li.className='cur';const b=document.createElement('button');b.type='button';
+  const sm=document.createElement('small');sm.textContent=h.group||'';b.append(sm,document.createTextNode(h.title));b.onclick=()=>{viewPast(h);toggleDrawer(false)};li.append(b);ul.append(li)})}
+function toggleDrawer(open){const o=open===undefined?!el('drawer').classList.contains('open'):open;el('drawer').classList.toggle('open',o);el('btnHist').setAttribute('aria-expanded',String(o))}
+el('btnHist').onclick=()=>{renderHist();toggleDrawer()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')toggleDrawer(false)});
+function viewPast(h){if(h===live){backToLive();return}viewing=h;paint(h,false);el('pastBar').hidden=false;el('pastText').textContent='過去の表示を見ています：'+h.title;renderHist()}
+function backToLive(){viewing=null;el('pastBar').hidden=true;if(live)paint(live,false);else show('wait');renderHist()}
+el('backLive').onclick=backToLive;
+/* ---- paint ---- */
+function paint(d,animate){
+ const label=theme(d.group);
+ el('phase').textContent=[d.group,d.tab&&d.tab!==d.title?d.tab:''].filter(Boolean).join('　｜　');el('bottomNote').textContent=(matchMedia('(max-width:480px)').matches?'裏切りの輪舞曲 · ':'')+label;
+ el('rGroup').textContent=label;el('title').textContent=d.title;
+ const ps=d.paragraphs.filter(p=>typeof p==='string').map(mkLine);
+ const play=animate&&!still&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const start=play?1500:0,step=ps.length>12?110:ps.length>6?220:350;
+ ps.forEach((p,i)=>{if(play){p.classList.add('in');p.style.animationDelay=(start+i*step)+'ms'}});
+ const hd=document.querySelector('.r-head');hd.classList.remove('in');hd.style.animationDelay='';if(play){void hd.offsetWidth;hd.classList.add('in');hd.style.animationDelay=(start-250)+'ms'}
+ el('body').replaceChildren(...ps);show('reading');window.scrollTo({top:0});
+ if(play){el('cardGroup').textContent=label;el('cardTitle').textContent=d.title;const c=el('card');c.classList.remove('play');void c.offsetWidth;c.classList.add('play')}
+}
+function render(d){
+ if(!d||typeof d!=='object')return;
+ if(d.type==='history'&&Array.isArray(d.items)){d.items.filter(valid).forEach(remember);return}
+ if(d.type==='idle'){live=null;if(!viewing){show('wait');el('phase').textContent='';theme('')}renderHist();return}
+ if(!valid(d))return;
+ const same=live&&live.title===d.title&&JSON.stringify(live.paragraphs)===JSON.stringify(d.paragraphs);
+ live=d;remember(d);
+ if(viewing){viewing=null;el('pastBar').hidden=true;toggleDrawer(false)}
+ paint(d,!same);renderHist();
+}
+/* ---- connection ---- */
+function retry(ms){clearTimeout(timer);timer=setTimeout(connect,ms||3000)}
+function connect(){
+ clearTimeout(timer);
+ if(typeof Peer==='undefined'){conn_('通信ライブラリを読み込めません','err');el('joinErr').textContent='インターネット接続を確認して再読み込みしてください。';return}
+ if(!peer||peer.destroyed){peer=new Peer();
+  peer.on('open',connect);
+  peer.on('disconnected',()=>{try{peer.reconnect()}catch{}});
+  peer.on('error',e=>{
+   const t=(e&&e.type)||'unknown';
+   if(t==='peer-unavailable'){conn_('GMの画面が見つかりません（再試行中）','err');if(!gotData)el('joinErr').textContent='コードが違うか、GMがまだツールを開いていません。自動で再試行します。';retry(4000);return}
+   conn_('通信エラー：'+t+'（再試行中）','err');
+   if(!gotData)el('joinErr').textContent=EXPLAIN[t]||('通信エラー（'+t+'）。自動で再試行します。');
+   try{peer.destroy()}catch{}peer=null;retry(5000)});
+  return}
+ if(!peer.open)return;
+ if(conn){try{conn.close()}catch{}}
+ conn_('接続中…');
+ conn=peer.connect(PREFIX+code,{reliable:true});
+ conn.on('open',()=>{gotData=true;el('joinErr').textContent='';conn_('接続中（'+code+'）','on');if(el('reading').hidden)show('wait');try{conn.send({type:'hello'})}catch{}});
+ conn.on('data',render);
+ conn.on('close',()=>{conn_('切断されました（再接続中）','err');retry(3000)});
+ conn.on('error',()=>retry(3000));
+}
+function join(c){
+ c=String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+ if(c.length!==6){el('joinErr').textContent='6文字のコードを入力してください。';return}
+ code=c;try{history.replaceState(null,'','?room='+c)}catch{}
+ el('joinErr').textContent='';conn_('接続中…');connect();
+}
+el('joinForm').onsubmit=e=>{e.preventDefault();join(el('codeInput').value)};
+if(framed)el('joinErr').textContent='プレビュー画面の中では通信できない場合があります。ファイルをダウンロードしてブラウザで直接開いてください。';
+const q=new URLSearchParams(location.search).get('room');if(q){el('codeInput').value=q;join(q)}
+})();</script></body></html>
