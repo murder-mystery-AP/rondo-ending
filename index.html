@@ -209,7 +209,7 @@ function render(d){
  if(d.type==='history'&&Array.isArray(d.items)){d.items.filter(valid).forEach(remember);return}
  if(d.type==='asset'){onAsset(d);return}
  if(d.type==='theme'){themeImg={wait:d.wait||null,logo:d.logo||null};applyImages();return}
- if(d.type==='idle'){live=null;if(!viewing){show('wait');el('phase').textContent='';theme('');applyImages()}renderHist();return}
+ if(d.type==='idle'){live=null;if(!viewing){show('wait');el('phase').textContent='';el('bottomNote').textContent='RONDO OF BETRAYAL';theme('');applyImages()}renderHist();return}
  if(!valid(d))return;
  const same=live&&live.title===d.title&&JSON.stringify(live.paragraphs)===JSON.stringify(d.paragraphs);
  live=d;remember(d);
@@ -248,5 +248,11 @@ function join(c){
 }
 el('joinForm').onsubmit=e=>{e.preventDefault();join(el('codeInput').value)};
 if(framed)el('joinErr').textContent='プレビュー画面の中では通信できない場合があります。ファイルをダウンロードしてブラウザで直接開いてください。';
+if(window.__RONDO_PREVIEW){
+ conn_('GMツールのプレビュー','on');show('wait');applyImages();
+ window.addEventListener('message',e=>{const m=e.data;if(!m||!m.__rondo)return;if(m.reset){hist=[];live=null;viewing=null;el('pastBar').hidden=true;renderHist()}if(m.msg)render(m.msg)});
+ try{parent.postMessage({__rondoReady:true},'*')}catch{}
+}else{
 const q=new URLSearchParams(location.search).get('room');if(q){el('codeInput').value=q;join(q)}
+}
 })();</script></body></html>
