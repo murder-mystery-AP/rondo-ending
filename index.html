@@ -91,20 +91,23 @@ main{position:relative;z-index:2;min-height:100vh;padding:calc(var(--bar) + 7vh)
 #bgFig.on{opacity:.30}
 @media(max-width:760px){#bgFig{right:50%;transform:translateX(50%);max-width:80vw;height:70vh}#bgFig.on{opacity:.16}}
 /* explosion fx */
-#fx{position:fixed;inset:0;z-index:9;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 55%,#fff6dc 0%,#ffb347 22%,#c2410c 45%,rgba(60,10,0,.85) 75%,#000 100%)}
+#fx{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 55%,#fff6dc 0%,#ffb347 22%,#c2410c 45%,rgba(60,10,0,.85) 75%,#000 100%)}
 #fx.boom{animation:boomflash 1.6s ease-out forwards}
-@keyframes boomflash{0%{opacity:0}6%{opacity:.92}20%{opacity:.55}100%{opacity:0}}
+@keyframes boomflash{0%{opacity:0}6%{opacity:.8}20%{opacity:.45}100%{opacity:0}}
+body.fx-on main .stage{text-shadow:0 1px 10px #000,0 0 3px #000,0 0 1px #000}
 body.shake .stage,body.shake #bgimg,body.shake .top,body.shake .bottom{animation:shake .75s cubic-bezier(.36,.07,.19,.97) both}
 @keyframes shake{10%,90%{transform:translate(-2px,1px)}20%,80%{transform:translate(5px,-3px)}30%,50%,70%{transform:translate(-9px,4px)}40%,60%{transform:translate(9px,-4px)}}
-#fxSmoke{position:fixed;inset:0;z-index:8;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 70%,rgba(40,36,32,0) 0%,rgba(30,28,26,.55) 60%,rgba(10,10,10,.8) 100%)}
+#fxSmoke{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 70%,rgba(40,36,32,0) 0%,rgba(30,28,26,.55) 60%,rgba(10,10,10,.8) 100%)}
 #fxSmoke.on{animation:smoke 4s ease-out forwards}
-#fxSting{position:fixed;inset:0;z-index:8;pointer-events:none;opacity:0;background:radial-gradient(ellipse 75% 70% at 50% 50%,rgba(0,0,0,0) 40%,rgba(90,0,8,.55) 80%,rgba(40,0,4,.85) 100%)}
+#fxSting{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;background:radial-gradient(ellipse 75% 70% at 50% 50%,rgba(0,0,0,0) 40%,rgba(90,0,8,.55) 80%,rgba(40,0,4,.85) 100%)}
 #fxSting.on{animation:sting 4.6s ease forwards}
 @keyframes sting{0%{opacity:0}8%{opacity:.7}16%{opacity:.35}24%{opacity:.85}60%{opacity:.75}100%{opacity:0}}
 @keyframes smoke{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
 
 /* montage */
-.montage{position:fixed;inset:0;z-index:10;display:none;flex-direction:column;align-items:center;justify-content:center;gap:3vh;background:radial-gradient(ellipse at 50% 45%,#16120f 0%,#050404 70%,#000 100%);opacity:0;transition:opacity .5s ease;cursor:pointer}
+.montage{position:fixed;inset:0;z-index:1;display:none;flex-direction:column;align-items:center;justify-content:center;gap:3vh;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,.35) 0%,rgba(0,0,0,.6) 100%);opacity:0;transition:opacity .5s ease;pointer-events:none}
+.montage .mi img{opacity:.55}.montage .mi figcaption{opacity:.55}.montage .m-head{opacity:.5}
+body.mont-on main .stage{text-shadow:0 1px 10px #000,0 0 3px #000,0 0 1px #000}
 .montage.open{display:flex;opacity:1;animation:mIn .5s ease}.montage.fade{opacity:0;transition:opacity .9s ease}
 @keyframes mIn{from{opacity:0}to{opacity:1}}
 .m-head{font:500 12px "Yu Gothic UI",sans-serif;letter-spacing:.5em;color:var(--dim);text-indent:.5em}
@@ -296,19 +299,20 @@ function stingSound(){const a=soundOn&&audio();if(!a||a.state!=='running')return
  // eerie high tremolo
  const hi=a.createOscillator();hi.type='sine';hi.frequency.value=1244.5;const trem=a.createOscillator();trem.frequency.value=7;const tg=a.createGain();tg.gain.value=0.012;trem.connect(tg);const hg=a.createGain();hg.gain.setValueAtTime(0.0001,t+0.9);hg.gain.linearRampToValueAtTime(0.016,t+1.6);hg.gain.exponentialRampToValueAtTime(0.0001,t+4.2);tg.connect(hg.gain);hi.connect(hg).connect(bus);hi.start(t+0.9);trem.start(t+0.9);hi.stop(t+4.3);trem.stop(t+4.3)}
 function playFx(name){
- if(name==='sting'){stingSound();if(document.body.classList.contains('still')||matchMedia('(prefers-reduced-motion:reduce)').matches)return;const v=el('fxSting');v.classList.remove('on');void v.offsetWidth;v.classList.add('on');return}
+ if(name==='sting'){stingSound();document.body.classList.add('fx-on');clearTimeout(window.__fxT);window.__fxT=setTimeout(()=>document.body.classList.remove('fx-on'),4800);if(document.body.classList.contains('still')||matchMedia('(prefers-reduced-motion:reduce)').matches)return;const v=el('fxSting');v.classList.remove('on');void v.offsetWidth;v.classList.add('on');return}
  if(name!=='boom')return;boomSound();if(document.body.classList.contains('still')||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ document.body.classList.add('fx-on');clearTimeout(window.__fxT);window.__fxT=setTimeout(()=>document.body.classList.remove('fx-on'),4200);
  const f=el('fx'),sm=el('fxSmoke');f.classList.remove('boom');sm.classList.remove('on');void f.offsetWidth;f.classList.add('boom');sm.classList.add('on');
  document.body.classList.remove('shake');void document.body.offsetWidth;document.body.classList.add('shake');setTimeout(()=>document.body.classList.remove('shake'),800)}
 /* ---- montage (凶器・キャラクター紹介) ---- */
 let montTimer=[];
-function montClear(){montTimer.forEach(clearTimeout);montTimer=[];const m=el('montage');m.classList.remove('open','fade');m.replaceChildren()}
+function montClear(){montTimer.forEach(clearTimeout);montTimer=[];const m=el('montage');m.classList.remove('open','fade');m.replaceChildren();document.body.classList.remove('mont-on')}
 function thud(v){const a=soundOn&&audio();if(!a||a.state!=='running')return;const t=a.currentTime;const o=a.createOscillator();o.type='sine';o.frequency.setValueAtTime(95,t);o.frequency.exponentialRampToValueAtTime(45,t+.35);const g=a.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v||.35,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.6);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.65)}
 function montItem(it,kind){const w=document.createElement('figure');w.className='mi '+kind;if(it.ch)w.dataset.char=it.ch;const u=assets[it.id];
  if(u){const i=document.createElement('img');i.src=u;i.alt=it.cap||'';w.append(i)}else{const s=document.createElement('div');s.className='mi-ph';w.append(s)}
  const c=document.createElement('figcaption');c.textContent=it.cap||'';w.append(c);return w}
 function playMontage(d){montClear();const items=(d.items||[]).filter(x=>x&&x.id);if(!items.length)return;const kind=d.style==='sil'?'sil':'circ';
- const m=el('montage');m.className='montage '+kind;m.classList.add('open');
+ const m=el('montage');m.className='montage '+kind;m.classList.add('open');document.body.classList.add('mont-on');
  const head=document.createElement('div');head.className='m-head';head.textContent=d.heading||'';const stage=document.createElement('div');stage.className='m-stage';const row=document.createElement('div');row.className='m-row';m.append(head,stage,row);
  const calm=document.body.classList.contains('still')||matchMedia('(prefers-reduced-motion:reduce)').matches;
  const per=kind==='sil'?950:1150;
@@ -317,7 +321,6 @@ function playMontage(d){montClear();const items=(d.items||[]).filter(x=>x&&x.id)
  montTimer.push(setTimeout(()=>{stage.replaceChildren();row.replaceChildren(...items.map((it,i)=>{const f=montItem(it,kind);if(!calm)f.style.animationDelay=(i*70)+'ms';return f}));m.classList.add('lineup')},lineupAt));
  montTimer.push(setTimeout(()=>m.classList.add('fade'),lineupAt+(calm?5000:3600)));
  montTimer.push(setTimeout(montClear,lineupAt+(calm?5900:4500)))}
-el('montage').onclick=()=>{el('montage').classList.add('fade');setTimeout(montClear,600)};
 /* ---- character names ---- */
 const CN=/「(監督|女優|マネージャー|原作者|モデル|アイドル|記者)」/g;
 function colorNames(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const ns=[];while(w.nextNode()){const n=w.currentNode;if(n.parentElement&&n.parentElement.closest('.cn,.speaker,figcaption'))continue;CN.lastIndex=0;if(CN.test(n.nodeValue))ns.push(n)}
