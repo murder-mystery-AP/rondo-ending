@@ -56,6 +56,9 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;fo
 #body p{font-size:19px;line-height:2.2;letter-spacing:.03em;margin:0 0 1em;overflow-wrap:anywhere;color:var(--cream)}
 .end{text-align:center;color:var(--gold);padding-top:20px;letter-spacing:10px}
 .fade{animation:fade .8s ease}@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#body p.line{display:grid;grid-template-columns:7.5em 1fr;gap:0 1em;margin:0 0 .8em;padding:.1em 0 .1em .9em;border-left:3px solid var(--c,#8a7a66)}#body p.line .speaker{font:700 .74em/1.9 "Yu Gothic UI","Meiryo",sans-serif;color:var(--c,#b9a88a);padding-top:.35em;letter-spacing:.05em}#body p.line .say{color:var(--c,var(--cream))}#body p.line.wide{display:block}#body p.line.wide .speaker{display:block;padding-top:0}
+[data-char="監督"]{--c:#e0b386}[data-char="女優"]{--c:#ff8a7c}[data-char="モデル"]{--c:#d3a2f0}[data-char="原作者"]{--c:#a6dc86}[data-char="マネージャー"]{--c:#8fc2f5}[data-char="アイドル"]{--c:#ff9fcf}[data-char="記者"]{--c:#f5d76a}[data-char="カメラマン"],[data-char="プロデューサー"]{--c:#c9bfb2}
+@media(max-width:640px){#body p.line{display:block}#body p.line .speaker{display:block;padding-top:0}}
 [hidden]{display:none!important}
 @media(max-width:760px){header{padding-top:8px}.curtain{width:5vw}.beam{width:50vw}main{margin:62px 12px 30px;padding:26px 22px}#title{font-size:23px}#body p{font-size:16px}.join h1{font-size:24px}.wait h2{font-size:22px;letter-spacing:3px}.join input{width:180px;font-size:18px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
@@ -76,12 +79,17 @@ const EXPLAIN={'network':NET,'server-error':NET,'socket-error':NET,'socket-close
 let framed=false;try{framed=window.top!==window.self}catch{framed=true}
 function conn_(t,k){el('connText').textContent=t;el('conn').className=k||''}
 function show(which){for(const id of ['join','wait','reading'])el(id).hidden=id!==which}
+const CHARS=['監督','女優','モデル','原作者','マネージャー','アイドル','記者','カメラマン','プロデューサー'];
+function mkLine(t){const e=document.createElement('p');const m=/^@([^|]+)\|(.*)$/.exec(t);
+ if(!m){e.textContent=t;return e}
+ const who=m[1],c=CHARS.find(n=>who.startsWith(n))||'';e.className='line'+(who.length>6?' wide':'');if(c)e.dataset.char=c;
+ const a=document.createElement('span');a.className='speaker';a.textContent=who;const b=document.createElement('span');b.className='say';b.textContent=m[2];e.append(a,b);return e}
 function render(d){
  if(!d||typeof d!=='object')return;
  if(d.type==='idle'){show('wait');return}
  if(d.type!=='show'||typeof d.title!=='string'||!Array.isArray(d.paragraphs))return;
  el('title').textContent=d.title;
- el('body').replaceChildren(...d.paragraphs.filter(p=>typeof p==='string').map(t=>{const p=document.createElement('p');p.textContent=t;return p}));
+ el('body').replaceChildren(...d.paragraphs.filter(p=>typeof p==='string').map(mkLine));
  show('reading');const r=el('reading');r.classList.remove('fade');void r.offsetWidth;r.classList.add('fade');window.scrollTo({top:0,behavior:'smooth'});
 }
 function retry(ms){clearTimeout(timer);timer=setTimeout(connect,ms||3000)}
