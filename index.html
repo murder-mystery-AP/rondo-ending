@@ -580,27 +580,34 @@ el('dCopyCode').onclick=()=>code&&copyTxt(code,'コードをコピーしまし�
 el('savedJoin').onclick=()=>{const v=savedCode();if(v){el('codeInput').value=v.c;join(v.c)}};
 /* ---- connection ---- */
 function retry(ms){clearTimeout(timer);timer=setTimeout(connect,ms||3000)}
+const linked=()=>!!(conn&&conn.open);
+/* 中継サーバーとの線だけが切れたとき：GMとの直接通信は生かしたまま、裏でつなぎ直す */
+let relayT=null;
+function relayBack(p){clearTimeout(relayT);relayT=setTimeout(()=>{if(p!==peer||p.destroyed||!p.disconnected)return;try{p.reconnect()}catch{}},3000)}
 function connect(){
  clearTimeout(timer);
  if(typeof Peer==='undefined'){conn_('通信ライブラリを読み込めません','err');el('joinErr').textContent='インターネット接続を確認して再読み込みしてください。';return}
- if(!peer||peer.destroyed){peer=new Peer();
-  peer.on('open',connect);
-  peer.on('disconnected',()=>{try{peer.reconnect()}catch{}});
-  peer.on('error',e=>{
+ if(!peer||peer.destroyed){const p=peer=new Peer();
+  p.on('open',()=>{if(p===peer&&!linked())connect()});
+  p.on('disconnected',()=>{if(p===peer&&!p.destroyed)relayBack(p)});
+  p.on('error',e=>{if(p!==peer)return;
    const t=(e&&e.type)||'unknown';
+   if(linked())return;
    if(t==='peer-unavailable'){conn_('GMの画面が見つかりません（再試行中）','err');if(!gotData)el('joinErr').textContent='コードが違うか、GMがまだツールを開いていません。自動で再試行します。';retry(4000);return}
    conn_('通信エラー：'+t+'（再試行中）','err');
    if(!gotData)el('joinErr').textContent=EXPLAIN[t]||('通信エラー（'+t+'）。自動で再試行します。');
-   try{peer.destroy()}catch{}peer=null;retry(5000)});
+   peer=null;try{p.destroy()}catch{}retry(5000)});
   return}
- if(!peer.open)return;
- if(conn){try{conn.close()}catch{}}
+ if(!peer.open){retry(3000);return}
+ const old=conn;conn=null;if(old){try{old.close()}catch{}}
  conn_('接続中…');
- conn=peer.connect(PREFIX+code,{reliable:true});
- conn.on('open',()=>{gotData=true;el('joinErr').textContent='';conn_('接続中（'+code+'）','on');if(el('reading').hidden){show('wait');applyImages()}try{conn.send({type:'hello'})}catch{}});
- conn.on('data',render);
- conn.on('close',()=>{conn_('切断されました（再接続中）','err');retry(3000)});
- conn.on('error',()=>retry(3000));
+ const c=conn=peer.connect(PREFIX+code,{reliable:true});
+ if(!c){retry(3000);return}
+ retry(12000);/* 応答がないまま止まったときの保険 */
+ c.on('open',()=>{if(c!==conn)return;clearTimeout(timer);gotData=true;el('joinErr').textContent='';conn_('接続中（'+code+'）','on');if(el('reading').hidden&&el('vn').hidden){show('wait');applyImages()}try{c.send({type:'hello'})}catch{}});
+ c.on('data',d=>{if(c===conn)render(d)});
+ c.on('close',()=>{if(c!==conn)return;conn_('切断されました（再接続中）','err');retry(3000)});
+ c.on('error',()=>{if(c===conn&&!c.open)retry(3000)});
 }
 function join(c){
  c=String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
