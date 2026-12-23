@@ -470,10 +470,11 @@ function playMontage(d){montClear();const items=(d.items||[]).filter(x=>x&&x.id)
  }}
 /* ---- 解説ページ：ページをめくる音 ---- */
 function pageTurn(key){if(!sfxOnce(key))return;const a=soundOn&&audio();if(!a||a.state!=='running')return;const t=a.currentTime;
- const len=Math.floor(a.sampleRate*.55),b=a.createBuffer(1,len,a.sampleRate),dd=b.getChannelData(0);let last=0;for(let k=0;k<len;k++){const w=Math.random()*2-1;last=last*.6+w*.4;dd[k]=last}
- const n=a.createBufferSource();n.buffer=b;const f=a.createBiquadFilter();f.type='bandpass';f.Q.value=.8;f.frequency.setValueAtTime(900,t);f.frequency.exponentialRampToValueAtTime(3800,t+.22);f.frequency.exponentialRampToValueAtTime(1500,t+.5);
- const g=a.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+.05);g.gain.linearRampToValueAtTime(.18,t+.2);g.gain.exponentialRampToValueAtTime(.5,t+.3);g.gain.exponentialRampToValueAtTime(.0001,t+.52);
- n.connect(f).connect(g).connect(a.destination);n.start(t);n.stop(t+.55)}
+ /* 紙を1枚めくる軽い「ペラ」：高めの擦れ（ペ）＋ごく短いはじき（ラ） */
+ const flick=(st,dur,f0,f1,q,peak)=>{const len=Math.floor(a.sampleRate*dur),b=a.createBuffer(1,len,a.sampleRate),dd=b.getChannelData(0);for(let k=0;k<len;k++)dd[k]=Math.random()*2-1;
+  const n=a.createBufferSource();n.buffer=b;const hp=a.createBiquadFilter();hp.type='highpass';hp.frequency.value=1800;const bp=a.createBiquadFilter();bp.type='bandpass';bp.Q.value=q;bp.frequency.setValueAtTime(f0,st);bp.frequency.exponentialRampToValueAtTime(f1,st+dur);
+  const g=a.createGain();g.gain.setValueAtTime(.0001,st);g.gain.exponentialRampToValueAtTime(peak,st+dur*.25);g.gain.exponentialRampToValueAtTime(.0001,st+dur);n.connect(hp).connect(bp).connect(g).connect(a.destination);n.start(st);n.stop(st+dur+.01)};
+ flick(t,.075,3200,6200,1.1,.22);flick(t+.07,.05,6500,4200,1.6,.14)}
 /* ---- character names ---- */
 const CN=/「(監督|女優|マネージャー|原作者|モデル|アイドル|記者)」/g;
 function colorNames(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const ns=[];while(w.nextNode()){const n=w.currentNode;if(n.parentElement&&n.parentElement.closest('.cn,.speaker,figcaption'))continue;CN.lastIndex=0;if(CN.test(n.nodeValue))ns.push(n)}
