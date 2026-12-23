@@ -149,6 +149,15 @@ body.shake .stage,body.shake #bgimg,body.shake .top,body.shake .bottom{animation
 .montage.v2 .mi.card{box-sizing:border-box;padding:clamp(14px,2.4vw,30px) clamp(10px,1.4vw,18px) clamp(10px,1.6vw,20px);gap:.9em;aspect-ratio:5/7;justify-content:space-between;background:radial-gradient(circle at 50% 30%,#3a2c22,#15100d 75%);border:2px solid #e6c47acc;border-radius:12px;box-shadow:inset 0 0 0 5px #15100d,inset 0 0 0 6px #e6c47a55,0 20px 44px #000}
 .mi.card img{width:100%;aspect-ratio:1;height:auto;object-fit:cover;border-radius:50%;box-shadow:0 0 0 2px #e6c47a88,0 6px 18px #000}
 .mi.card figcaption{font-size:clamp(11px,1.25vw,17px);letter-spacing:.18em;color:#f1e6cf}
+/* キャラクター紹介：画面下の帯に並べる（文章と重ならない） */
+.montage.v2.sil.band{inset:auto 0 var(--bar) 0;height:min(40vh,360px);justify-content:flex-end;gap:.6vh;padding-bottom:1.4vh;background:linear-gradient(to top,rgba(0,0,0,.97) 0%,rgba(5,4,5,.95) 88%,rgba(0,0,0,0) 100%);border-top:0}
+.montage.v2.sil.band .m-head{font-size:11px}
+.montage.v2.sil.band .mi.slot{width:min(11vw,14vh);gap:6px}
+.montage.v2.sil.band .mi.slot img{height:calc(min(40vh,360px) - 92px);max-width:100%}
+.montage.v2.sil.band .mi.slot.cur{transform:scale(1.08) translateY(-.6vh)}
+body.mont-band main{padding-bottom:calc(min(40vh,360px) + 20px);transition:padding .4s ease}
+body.mont-band main .stage{text-shadow:none}
+@media(max-width:600px){.montage.v2.sil.band{height:min(30vh,260px)}.montage.v2.sil.band .mi.slot{width:12.6vw}.montage.v2.sil.band .mi.slot img{height:calc(min(30vh,260px) - 78px)}.montage.v2.sil.band .mi.slot figcaption{white-space:normal;font-size:9px;line-height:1.25;letter-spacing:0;text-align:center;word-break:break-all}body.mont-band main{padding-bottom:calc(min(30vh,260px) + 20px)}}
 @media(max-width:600px){.montage.v2.sil .m-line{gap:.6vw}.montage.v2.sil .mi.slot figcaption{font-size:10px;letter-spacing:0}}
 .montage{position:fixed;inset:0;z-index:1;display:none;flex-direction:column;align-items:center;justify-content:center;gap:3vh;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,.35) 0%,rgba(0,0,0,.6) 100%);opacity:0;transition:opacity .5s ease;pointer-events:none}
 .montage .mi img{opacity:.55}.montage .mi figcaption{opacity:.55}.montage .m-head{opacity:.5}
@@ -413,7 +422,7 @@ function playFx(name,at){if(at&&!sfxOnce(name+at)){soundMuteOnce=true}
  document.body.classList.remove('shake');void document.body.offsetWidth;document.body.classList.add('shake');setTimeout(()=>document.body.classList.remove('shake'),800)}
 /* ---- montage (凶器・キャラクター紹介) ---- */
 let montTimer=[];
-function montClear(){montTimer.forEach(clearTimeout);montTimer=[];const m=el('montage');m.classList.remove('open','fade');m.replaceChildren();document.body.classList.remove('mont-on')}
+function montClear(){montTimer.forEach(clearTimeout);montTimer=[];const m=el('montage');m.classList.remove('open','fade');m.replaceChildren();document.body.classList.remove('mont-on','mont-band')}
 /* 同じ端末で複数のタブを開いていても、音は1つのタブだけで鳴らす */
 const TAB_ID=Math.random().toString(36).slice(2)+Date.now().toString(36);const tabs={};let tabBC=null;
 try{tabBC=new BroadcastChannel('rondo-tabs');tabBC.onmessage=e=>{if(e.data&&e.data.id)tabs[e.data.id]=Date.now()};const ping=()=>{try{tabBC.postMessage({id:TAB_ID})}catch{}};ping();setInterval(ping,1500);addEventListener('pagehide',()=>{try{tabBC.postMessage({bye:TAB_ID})}catch{}})}catch{}
@@ -438,6 +447,9 @@ function playMontage(d){montClear();const items=(d.items||[]).filter(x=>x&&x.id)
  if(kind==='sil'){
   /* キャラクター：空いた席に1人ずつ並んでいく */
   const per=(+d.per>300&&+d.per<10000)?+d.per:2800;
+  m.classList.add('band');document.body.classList.add('mont-band');
+  /* 紹介文が帯に隠れないように、読んでいる段落を帯の上へ寄せる */
+  setTimeout(()=>{const tg=[...document.querySelectorAll('#body p')].find(x=>/「記者」/.test(x.textContent)&&/「監督」/.test(x.textContent));if(!tg)return;const r=tg.getBoundingClientRect(),limit=m.getBoundingClientRect().top-24;if(r.bottom>limit||r.top<70)window.scrollBy({top:Math.max(r.bottom-limit,r.top-90),behavior:calm?'auto':'smooth'})},60);
   const slots=items.map(it=>{const f=montItem(it,'sil');f.classList.add('slot');row.append(f);return f});
   if(calm){slots.forEach(f=>f.classList.add('on'));}
   else slots.forEach((f,i)=>montTimer.push(setTimeout(()=>{slots.forEach(x=>x.classList.remove('cur'));f.classList.add('on','cur');montSfx('land',key+'#'+i)},500+i*per)));
@@ -453,8 +465,8 @@ function playMontage(d){montClear();const items=(d.items||[]).filter(x=>x&&x.id)
   else{montTimer.push(setTimeout(()=>m.classList.add('deck'),150));cards.forEach((f,i)=>montTimer.push(setTimeout(()=>{f.classList.add('on');montSfx('card',key+'#'+i)},600+i*gap)))}
   const done=calm?0:600+n*gap+450;
   montTimer.push(setTimeout(()=>m.classList.add('all'),done));
-  montTimer.push(setTimeout(()=>m.classList.add('fade'),done+(calm?5000:3800)));
-  montTimer.push(setTimeout(montClear,done+(calm?5900:4700)));
+  montTimer.push(setTimeout(()=>m.classList.add('fade'),done+(calm?2000:1000)));
+  montTimer.push(setTimeout(montClear,done+(calm?2900:1900)));
  }}
 /* ---- 解説ページ：ページをめくる音 ---- */
 function pageTurn(key){if(!sfxOnce(key))return;const a=soundOn&&audio();if(!a||a.state!=='running')return;const t=a.currentTime;
