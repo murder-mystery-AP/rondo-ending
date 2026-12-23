@@ -327,7 +327,7 @@ function setTitle(node,s){s=String(s||'');const i=s.search(/[（(]/);if(i<=0){no
 /* ---- images ---- */
 const assets={},parts={};let themeImg={wait:null,logo:null},shownImg=null;
 function onAsset(d){if(!d.id||typeof d.d!=='string')return;const p=parts[d.id]||(parts[d.id]={n:d.n,got:0,a:[]});if(p.a[d.i]===undefined){p.a[d.i]=d.d;p.got++}
- if(p.got>=p.n){delete parts[d.id];const url=p.a.join('');try{const m=/^data:([^;]+);base64,(.*)$/.exec(url);const bin=atob(m[2]);const u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);if(assets[d.id]&&assets[d.id].startsWith('blob:'))URL.revokeObjectURL(assets[d.id]);assets[d.id]=URL.createObjectURL(new Blob([u8],{type:m[1]}))}catch{assets[d.id]=url}applyImages()}}
+ if(p.got>=p.n){delete parts[d.id];const url=p.a.join('');try{const m=/^data:([^;]+);base64,(.*)$/.exec(url);const bin=atob(m[2]);const u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);if(assets[d.id]&&assets[d.id].startsWith('blob:'))URL.revokeObjectURL(assets[d.id]);assets[d.id]=URL.createObjectURL(new Blob([u8],{type:m[1]}))}catch{assets[d.id]=url}if(d.id==='s:page'){try{loadPageBuf()}catch{}return}applyImages()}}
 function setFig(id){const u=id&&assets[id],f=el('bgFig');if(u){if(f.src!==u)f.src=u;f.classList.add('on')}else f.classList.remove('on')}
 function setBg(id,paper){const u=id&&assets[id];const b=el('bgimg');if(u){el('bgPic').style.backgroundImage='url("'+u+'")';b.classList.add('on');b.classList.toggle('paper',!!paper)}else b.classList.remove('on');document.body.classList.toggle('has-bg',!!u)}
 function applyImages(){
@@ -367,7 +367,7 @@ function paint(d,animate){
  el('vnBack').hidden=!(d.vn&&!viewing&&vnList);
  const ps=toneRun(d.paragraphs.filter(p=>typeof p==='string').map(mkLine));
  const story=d.key==='intro';el('body').classList.toggle('story',story);
- if(animate&&d.group==='感想戦'&&(d.key==='overview'||/^expl|^cx:/.test(d.key||'')))pageTurn('pt'+(d.at||d.key));
+ if(animate&&(d.group==='感想戦'||d.group==='⑫エンディング'))pageTurn('pt'+(d.at||d.key));
  if(story){const f=ps[0];if(f&&/^「裏切りの輪舞曲/.test(f.textContent)){f.className='st-title';f.textContent='';const r=document.createElement('ruby');r.append('裏切りの');const rb=document.createElement('span');rb.textContent='輪舞曲';const rt=document.createElement('rt');rt.textContent='ロンド';const rr=document.createElement('ruby');rr.append(rb,rt);const m=document.createElement('span');m.className='st-main';m.append('裏切りの',rr);const sub=document.createElement('span');sub.className='st-sub';sub.textContent='RONDO OF BETRAYAL';f.append(m,sub)}
   const first=ps.find(x=>/^事件が起こったのは/.test(x.textContent))||ps.find(x=>!x.className&&!/^[A-Za-z]/.test(x.textContent));if(first)first.classList.add('drop');const pulls=ps.filter(x=>x.classList.contains('pull'));if(pulls.length)pulls[pulls.length-1].classList.add('final')}
  const play=animate&&!still&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -474,7 +474,13 @@ function playMontage(d){montClear();const items=(d.items||[]).filter(x=>x&&x.id)
   montTimer.push(setTimeout(montClear,done+(calm?2900:1900)));
  }}
 /* ---- 解説ページ：ページをめくる音 ---- */
-function pageTurn(key){if(!sfxOnce(key))return;const a=soundOn&&audio();if(!a||a.state!=='running')return;const t=a.currentTime;
+/* GMから届いた効果音ファイル（紙をめくる音）を使う。届いていなければ合成音で代用 */
+let pageBuf=null,pageBufUrl='';
+function loadPageBuf(){const u=assets['s:page'],a=audio();if(!u||!a||pageBufUrl===u)return;pageBufUrl=u;fetch(u).then(r=>r.arrayBuffer()).then(b=>a.decodeAudioData(b)).then(buf=>{pageBuf=buf}).catch(()=>{pageBufUrl=''})}
+function pageTurn(key){if(!sfxOnce(key))return;const a=soundOn&&audio();if(!a||a.state!=='running')return;loadPageBuf();
+ if(pageBuf){const s=a.createBufferSource();s.buffer=pageBuf;const g=a.createGain();g.gain.value=.85;s.connect(g).connect(a.destination);s.start();return}
+ pageTurnSynth()}
+function pageTurnSynth(){const a=audio();const t=a.currentTime;
  /* 紙を1枚めくる軽い「ペラ」：高めの擦れ（ペ）＋ごく短いはじき（ラ） */
  const flick=(st,dur,f0,f1,q,peak)=>{const len=Math.floor(a.sampleRate*dur),b=a.createBuffer(1,len,a.sampleRate),dd=b.getChannelData(0);for(let k=0;k<len;k++)dd[k]=Math.random()*2-1;
   const n=a.createBufferSource();n.buffer=b;const hp=a.createBiquadFilter();hp.type='highpass';hp.frequency.value=1800;const bp=a.createBiquadFilter();bp.type='bandpass';bp.Q.value=q;bp.frequency.setValueAtTime(f0,st);bp.frequency.exponentialRampToValueAtTime(f1,st+dur);
