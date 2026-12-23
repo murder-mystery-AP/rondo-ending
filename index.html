@@ -222,6 +222,7 @@ body.vn-shake .vn{animation:shake .6s cubic-bezier(.36,.07,.19,.97) both}
 .vn.intro .vn-box{opacity:0}.vn .vn-box{transition:opacity .5s}
 @media(max-width:760px){#vnStage{gap:0;padding:6vh 1vw 0}.vfig{flex-basis:11vw;max-width:16vw;transition:filter .45s,transform .45s,flex-basis .45s,max-width .45s}.vfig.speak{flex-basis:34vw;max-width:38vw}.vn-box{padding:1.3em 1.1em 1em;font-size:var(--fs)}.vn-head{display:none}}
 body.still .vfig,body.still .vfig.enter{transition:none;animation:none}
+.sound-hint{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--bar) + 10px);z-index:9;max-width:92vw;padding:8px 18px;border:1px solid #e6c47a88;border-radius:99px;background:#15100df2;color:#f1e6cf;font:13px/1.5 "Yu Gothic UI","Hiragino Sans",sans-serif;text-align:center;pointer-events:none;box-shadow:0 6px 22px #000a}
 [hidden]{display:none!important}
 
 /* キャラクターごとのセリフのフォント */
@@ -289,6 +290,7 @@ body.still #bgimg{transition:none}
  <section id="vn" class="vn" hidden aria-live="polite"><div class="vn-head"><div class="cg" id="vnGroup"></div><h2 id="vnTitle"></h2></div><div class="vn-tools"><button type="button" id="vnAll">全文を見る</button></div><div id="vnStage"></div><div class="vn-box" id="vnBox"><span class="vn-name" id="vnName"></span><span class="vn-count" id="vnCount"></span><div class="vn-text" id="vnText"></div><span class="vn-next">▼</span></div></section>
 </div></main>
 <footer class="bar bottom"><span class="bottom-note" id="bottomNote">RONDO OF BETRAYAL</span></footer>
+<div id="soundHint" class="sound-hint" role="status" hidden>🔊 画面を1回押すと、音が出るようになります</div>
 <div id="lightbox" role="dialog" aria-label="画像の拡大表示"><img id="lbImg" alt=""></div>
 <aside id="drawer" aria-label="これまでの表示"><h3>これまでの表示</h3><ul id="hist"><li class="empty">まだ表示されたページはありません。</li></ul><div class="dkeep" id="dKeep" hidden>再接続用のルームコード<b id="dCode"></b><button type="button" id="dCopy">参加URLをコピー</button><button type="button" id="dCopyCode">コードをコピー</button><br>画面が固まったときや、ブラウザを閉じてしまったときは、このURLを開き直すと元の画面に戻れます。</div></aside>
 <script>(function(){
@@ -325,9 +327,9 @@ function toneRun(list){let tone='',last=null;list.forEach(e=>{if(e.classList.con
 function setTitle(node,s){s=String(s||'');const i=s.search(/[（(]/);if(i<=0){node.textContent=s;return}
  const m=document.createElement('span');m.className='t-main';m.textContent=s.slice(0,i);if(i<=14){m.classList.add('fit');m.style.setProperty('--n',i)}const sub=document.createElement('span');sub.className='t-sub';sub.textContent=s.slice(i);node.replaceChildren(m,sub)}
 /* ---- images ---- */
-const assets={},parts={};let themeImg={wait:null,logo:null},shownImg=null;
+const assets={},parts={},assetLen={};let themeImg={wait:null,logo:null},shownImg=null;
 function onAsset(d){if(!d.id||typeof d.d!=='string')return;const p=parts[d.id]||(parts[d.id]={n:d.n,got:0,a:[]});if(p.a[d.i]===undefined){p.a[d.i]=d.d;p.got++}
- if(p.got>=p.n){delete parts[d.id];const url=p.a.join('');try{const m=/^data:([^;]+);base64,(.*)$/.exec(url);const bin=atob(m[2]);const u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);if(assets[d.id]&&assets[d.id].startsWith('blob:'))URL.revokeObjectURL(assets[d.id]);assets[d.id]=URL.createObjectURL(new Blob([u8],{type:m[1]}))}catch{assets[d.id]=url}if(d.id.startsWith('s:')){try{loadSnd(d.id.slice(2))}catch{}return}applyImages()}}
+ if(p.got>=p.n){delete parts[d.id];const url=p.a.join('');assetLen[d.id]=url.length;try{const m=/^data:([^;]+);base64,(.*)$/.exec(url);const bin=atob(m[2]);const u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);if(assets[d.id]&&assets[d.id].startsWith('blob:'))URL.revokeObjectURL(assets[d.id]);assets[d.id]=URL.createObjectURL(new Blob([u8],{type:m[1]}))}catch{assets[d.id]=url}if(d.id.startsWith('s:')){try{loadSnd(d.id.slice(2))}catch{}return}applyImages()}}
 function setFig(id){const u=id&&assets[id],f=el('bgFig');if(u){if(f.src!==u)f.src=u;f.classList.add('on')}else f.classList.remove('on')}
 function setBg(id,paper){const u=id&&assets[id];const b=el('bgimg');if(u){el('bgPic').style.backgroundImage='url("'+u+'")';b.classList.add('on');b.classList.toggle('paper',!!paper)}else b.classList.remove('on');document.body.classList.toggle('has-bg',!!u)}
 function applyImages(){
@@ -397,9 +399,13 @@ function render(d){
 /* ---- effects ---- */
 const SOUNDKEY='rondo-pl-sound';let soundOn=store.get(SOUNDKEY,'1')!=='0';let actx=null;
 function paintSound(){el('btnSound').textContent=soundOn?'音 オン':'音 オフ';el('btnSound').setAttribute('aria-pressed',soundOn?'true':'false')}
-function audio(){try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();return actx}catch{return null}}
+function audio(){try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state!=='running')actx.resume().catch(()=>{});return actx}catch{return null}}
 ['pointerdown','keydown'].forEach(t=>document.addEventListener(t,()=>{if(soundOn)audio()},{passive:true}));
 el('btnSound').onclick=()=>{soundOn=!soundOn;store.set(SOUNDKEY,soundOn?'1':'0');paintSound();if(soundOn)audio()};paintSound();
+/* 一度も画面に触れていないとブラウザが音を止めるので、触れるまで案内を出す */
+function soundHint(){const h=el('soundHint');if(h)h.hidden=!!window.__RONDO_PREVIEW||!soundOn||!code||!!(actx&&actx.state==='running')}
+['pointerup','keyup'].forEach(t=>document.addEventListener(t,()=>{if(soundOn)audio();setTimeout(soundHint,250)},{passive:true}));
+setInterval(soundHint,1500);
 let soundMuteOnce=false;
 function boomSound(){if(soundMuteOnce){soundMuteOnce=false;return}const a=soundOn&&audio();if(!a||a.state!=='running')return;const t=a.currentTime,sr=a.sampleRate,len=Math.floor(sr*2.6);
  const buf=a.createBuffer(1,len,sr),d=buf.getChannelData(0);let last=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;last=(last+0.035*w)/1.035;d[i]=(last*3.2+w*0.25*Math.exp(-i/(sr*0.08)))*Math.exp(-i/(sr*0.75))}
@@ -584,6 +590,12 @@ const linked=()=>!!(conn&&conn.open);
 /* 中継サーバーとの線だけが切れたとき：GMとの直接通信は生かしたまま、裏でつなぎ直す */
 let relayT=null;
 function relayBack(p){clearTimeout(relayT);relayT=setTimeout(()=>{if(p!==peer||p.destroyed||!p.disconnected)return;try{p.reconnect()}catch{}},3000)}
+/* スマホのスリープなどで、つながって見えるのに実は切れている状態を見つけて、つなぎ直す */
+let lastRx=0,canPing=false,pingT=null;
+function checkAlive(ms){if(!linked()||!canPing||pingT)return;const c=conn,t=Date.now();try{c.send({type:'ping'})}catch{}
+ pingT=setTimeout(()=>{pingT=null;if(c===conn&&lastRx<t){conn_('接続を確認しています…','err');connect()}},ms===15000?ms:7000)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkAlive()});
+addEventListener('online',()=>checkAlive());setInterval(()=>{if(!document.hidden)checkAlive(15000)},20000);
 function connect(){
  clearTimeout(timer);
  if(typeof Peer==='undefined'){conn_('通信ライブラリを読み込めません','err');el('joinErr').textContent='インターネット接続を確認して再読み込みしてください。';return}
@@ -604,8 +616,8 @@ function connect(){
  const c=conn=peer.connect(PREFIX+code,{reliable:true});
  if(!c){retry(3000);return}
  retry(12000);/* 応答がないまま止まったときの保険 */
- c.on('open',()=>{if(c!==conn)return;clearTimeout(timer);gotData=true;el('joinErr').textContent='';conn_('接続中（'+code+'）','on');if(el('reading').hidden&&el('vn').hidden){show('wait');applyImages()}try{c.send({type:'hello'})}catch{}});
- c.on('data',d=>{if(c===conn)render(d)});
+ c.on('open',()=>{if(c!==conn)return;clearTimeout(timer);gotData=true;el('joinErr').textContent='';conn_('接続中（'+code+'）','on');if(el('reading').hidden&&el('vn').hidden){show('wait');applyImages()}for(const k in parts)delete parts[k];canPing=false;try{c.send({type:'hello',have:assetLen})}catch{}});
+ c.on('data',d=>{if(c!==conn)return;lastRx=Date.now();if(d&&d.type==='caps'){canPing=!!d.ping;return}if(d&&d.type==='pong')return;render(d)});
  c.on('close',()=>{if(c!==conn)return;conn_('切断されました（再接続中）','err');retry(3000)});
  c.on('error',()=>{if(c===conn&&!c.open)retry(3000)});
 }
