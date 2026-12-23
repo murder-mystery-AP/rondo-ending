@@ -130,6 +130,26 @@ body.shake .stage,body.shake #bgimg,body.shake .top,body.shake .bottom{animation
 @keyframes smoke{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
 
 /* montage */
+/* montage v2：文字の上に重ねて見せる */
+.montage.v2{z-index:40;background:radial-gradient(ellipse at 50% 55%,rgba(10,7,9,.9) 0%,rgba(0,0,0,.96) 100%);gap:4vh}
+.montage.v2 .m-head{opacity:1;color:#e6c47a;font-size:13px;letter-spacing:.6em}
+.montage.v2 .mi img,.montage.v2 .mi figcaption{opacity:1}
+.m-line{display:flex;align-items:flex-end;justify-content:center;gap:1.6vw;max-width:96vw;position:relative}
+.montage.v2.sil .mi.slot{width:min(12.5vw,19vh);display:flex;flex-direction:column;align-items:center;gap:12px;opacity:0;transform:translateY(40px) scale(.9);transition:opacity .7s ease,transform .8s cubic-bezier(.2,.8,.2,1.15),filter .6s ease}
+.montage.v2.sil .mi.slot img{height:min(52vh,44vw);max-width:100%;width:auto;object-fit:contain;filter:drop-shadow(0 0 24px rgba(0,0,0,.95))}
+.montage.v2.sil .mi.slot.on{opacity:.55;transform:none}
+.montage.v2.sil .mi.slot.cur{opacity:1;transform:scale(1.12) translateY(-1vh);filter:drop-shadow(0 0 26px var(--c,#e6c47a))}
+.montage.v2.sil.all .mi.slot.on{opacity:1;transform:none}
+.montage.v2.sil .mi.slot figcaption{font-size:clamp(11px,1.4vw,18px);letter-spacing:.2em;white-space:nowrap}
+.montage.v2.circ .m-line{height:min(30vh,24vw);width:min(92vw,1100px);align-items:center}
+.montage.v2.circ .mi.slot{position:absolute;left:50%;top:50%;width:min(13vw,22vh);margin:0;display:flex;flex-direction:column;align-items:center;gap:10px;opacity:0;transform:translate(-50%,-50%) translateY(26vh) rotate(var(--rot)) scale(.7);transition:transform .42s cubic-bezier(.15,.85,.25,1.1),opacity .2s ease}
+.montage.v2.circ.deck .mi.slot{opacity:1;transform:translate(-50%,-50%) translateY(6vh) rotate(var(--rot)) scale(.92)}
+.montage.v2.circ .mi.slot.on{opacity:1;transform:translate(-50%,-50%) translateX(calc(var(--off) * min(15vw,24vh))) rotate(calc(var(--off) * 2deg))}
+.montage.v2.circ.all .mi.slot.on{transform:translate(-50%,-50%) translateX(calc(var(--off) * min(15vw,24vh)))}
+.montage.v2 .mi.card{box-sizing:border-box;padding:clamp(14px,2.4vw,30px) clamp(10px,1.4vw,18px) clamp(10px,1.6vw,20px);gap:.9em;aspect-ratio:5/7;justify-content:space-between;background:radial-gradient(circle at 50% 30%,#3a2c22,#15100d 75%);border:2px solid #e6c47acc;border-radius:12px;box-shadow:inset 0 0 0 5px #15100d,inset 0 0 0 6px #e6c47a55,0 20px 44px #000}
+.mi.card img{width:100%;aspect-ratio:1;height:auto;object-fit:cover;border-radius:50%;box-shadow:0 0 0 2px #e6c47a88,0 6px 18px #000}
+.mi.card figcaption{font-size:clamp(11px,1.25vw,17px);letter-spacing:.18em;color:#f1e6cf}
+@media(max-width:600px){.montage.v2.sil .m-line{gap:.6vw}.montage.v2.sil .mi.slot figcaption{font-size:10px;letter-spacing:0}}
 .montage{position:fixed;inset:0;z-index:1;display:none;flex-direction:column;align-items:center;justify-content:center;gap:3vh;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,.35) 0%,rgba(0,0,0,.6) 100%);opacity:0;transition:opacity .5s ease;pointer-events:none}
 .montage .mi img{opacity:.55}.montage .mi figcaption{opacity:.55}.montage .m-head{opacity:.5}
 body.mont-on main .stage{text-shadow:0 1px 10px #000,0 0 3px #000,0 0 1px #000}
@@ -333,6 +353,7 @@ function paint(d,animate){
  el('vnBack').hidden=!(d.vn&&!viewing&&vnList);
  const ps=toneRun(d.paragraphs.filter(p=>typeof p==='string').map(mkLine));
  const story=d.key==='intro';el('body').classList.toggle('story',story);
+ if(animate&&d.group==='感想戦'&&(d.key==='overview'||/^expl|^cx:/.test(d.key||'')))pageTurn('pt'+(d.at||d.key));
  if(story){const f=ps[0];if(f&&/^「裏切りの輪舞曲/.test(f.textContent)){f.className='st-title';f.textContent='';const r=document.createElement('ruby');r.append('裏切りの');const rb=document.createElement('span');rb.textContent='輪舞曲';const rt=document.createElement('rt');rt.textContent='ロンド';const rr=document.createElement('ruby');rr.append(rb,rt);const m=document.createElement('span');m.className='st-main';m.append('裏切りの',rr);const sub=document.createElement('span');sub.className='st-sub';sub.textContent='RONDO OF BETRAYAL';f.append(m,sub)}
   const first=ps.find(x=>/^事件が起こったのは/.test(x.textContent))||ps.find(x=>!x.className&&!/^[A-Za-z]/.test(x.textContent));if(first)first.classList.add('drop');const pulls=ps.filter(x=>x.classList.contains('pull'));if(pulls.length)pulls[pulls.length-1].classList.add('final')}
  const play=animate&&!still&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -403,16 +424,44 @@ function thud(v,key){if(!sfxOnce(key))return;const a=soundOn&&audio();if(!a||a.s
 function montItem(it,kind){const w=document.createElement('figure');w.className='mi '+kind;if(it.ch)w.dataset.char=it.ch;const u=assets[it.id];
  if(u){const i=document.createElement('img');i.src=u;i.alt=it.cap||'';w.append(i)}else{const s=document.createElement('div');s.className='mi-ph';w.append(s)}
  const c=document.createElement('figcaption');c.textContent=it.cap||'';w.append(c);return w}
+function montSfx(kind,key){if(!sfxOnce(key))return;const a=soundOn&&audio();if(!a||a.state!=='running')return;const t=a.currentTime;
+ if(kind==='card'){/* カードを弾く「パシッ」 */const n=a.createBufferSource();const len=Math.floor(a.sampleRate*.06),b=a.createBuffer(1,len,a.sampleRate),dd=b.getChannelData(0);for(let k=0;k<len;k++)dd[k]=(Math.random()*2-1)*Math.pow(1-k/len,3);n.buffer=b;const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=2600+Math.random()*900;f.Q.value=.9;const g=a.createGain();g.gain.value=.55;n.connect(f).connect(g).connect(a.destination);n.start(t);
+  const o=a.createOscillator();o.type='triangle';o.frequency.setValueAtTime(900,t);o.frequency.exponentialRampToValueAtTime(420,t+.05);const og=a.createGain();og.gain.setValueAtTime(.0001,t);og.gain.exponentialRampToValueAtTime(.06,t+.003);og.gain.exponentialRampToValueAtTime(.0001,t+.07);o.connect(og).connect(a.destination);o.start(t);o.stop(t+.08)}
+ else if(kind==='land'){/* 人物が並ぶ「ドンッ」＋余韻 */const o=a.createOscillator();o.type='sine';o.frequency.setValueAtTime(95,t);o.frequency.exponentialRampToValueAtTime(48,t+.25);const g=a.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.55,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+.6);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.65);
+  const n=a.createBufferSource();const len=Math.floor(a.sampleRate*.5),b=a.createBuffer(1,len,a.sampleRate),dd=b.getChannelData(0);for(let k=0;k<len;k++)dd[k]=(Math.random()*2-1)*Math.pow(1-k/len,4);n.buffer=b;const f=a.createBiquadFilter();f.type='highpass';f.frequency.value=3500;const ng=a.createGain();ng.gain.value=.12;n.connect(f).connect(ng).connect(a.destination);n.start(t)}}
 function playMontage(d){montClear();const items=(d.items||[]).filter(x=>x&&x.id);if(!items.length)return;const kind=d.style==='sil'?'sil':'circ';
- const m=el('montage');m.className='montage '+kind;m.classList.add('open');document.body.classList.add('mont-on');
- const head=document.createElement('div');head.className='m-head';head.textContent=d.heading||'';const stage=document.createElement('div');stage.className='m-stage';const row=document.createElement('div');row.className='m-row';m.append(head,stage,row);
+ const m=el('montage');m.className='montage v2 '+kind;m.classList.add('open');document.body.classList.add('mont-on');
  const calm=document.body.classList.contains('still')||matchMedia('(prefers-reduced-motion:reduce)').matches;
- const per=(+d.per>300&&+d.per<10000)?+d.per:(kind==='sil'?2800:1150);
- if(!calm){items.forEach((it,i)=>{montTimer.push(setTimeout(()=>{const f=montItem(it,kind);f.classList.add('solo');stage.replaceChildren(f);thud(kind==='sil'?.3:.32,'m'+(d.at||'')+'#'+i)},400+i*per))})}
- const lineupAt=calm?0:400+items.length*per;
- montTimer.push(setTimeout(()=>{stage.replaceChildren();row.replaceChildren(...items.map((it,i)=>{const f=montItem(it,kind);if(!calm)f.style.animationDelay=(i*70)+'ms';return f}));m.classList.add('lineup')},lineupAt));
- montTimer.push(setTimeout(()=>m.classList.add('fade'),lineupAt+(calm?5000:3600)));
- montTimer.push(setTimeout(montClear,lineupAt+(calm?5900:4500)))}
+ const head=document.createElement('div');head.className='m-head';head.textContent=d.heading||'';
+ const row=document.createElement('div');row.className='m-line';m.append(head,row);
+ const key='m'+(d.at||'');
+ if(kind==='sil'){
+  /* キャラクター：空いた席に1人ずつ並んでいく */
+  const per=(+d.per>300&&+d.per<10000)?+d.per:2800;
+  const slots=items.map(it=>{const f=montItem(it,'sil');f.classList.add('slot');row.append(f);return f});
+  if(calm){slots.forEach(f=>f.classList.add('on'));}
+  else slots.forEach((f,i)=>montTimer.push(setTimeout(()=>{slots.forEach(x=>x.classList.remove('cur'));f.classList.add('on','cur');montSfx('land',key+'#'+i)},500+i*per)));
+  const done=calm?0:500+items.length*per;
+  montTimer.push(setTimeout(()=>{slots.forEach(x=>x.classList.remove('cur'));m.classList.add('all')},done));
+  montTimer.push(setTimeout(()=>m.classList.add('fade'),done+(calm?5000:4200)));
+  montTimer.push(setTimeout(montClear,done+(calm?5900:5100)));
+ }else{
+  /* 凶器：カードを一気に広げる（ダラララ…） */
+  const n=items.length,cards=items.map((it,i)=>{const f=montItem(it,'card');f.classList.add('slot');f.style.setProperty('--i',i);f.style.setProperty('--off',(i-(n-1)/2));f.style.setProperty('--rot',((Math.random()*2-1)*14).toFixed(1)+'deg');row.append(f);return f});
+  const gap=calm?0:85;
+  if(calm)cards.forEach(f=>f.classList.add('on'));
+  else{montTimer.push(setTimeout(()=>m.classList.add('deck'),150));cards.forEach((f,i)=>montTimer.push(setTimeout(()=>{f.classList.add('on');montSfx('card',key+'#'+i)},600+i*gap)))}
+  const done=calm?0:600+n*gap+450;
+  montTimer.push(setTimeout(()=>m.classList.add('all'),done));
+  montTimer.push(setTimeout(()=>m.classList.add('fade'),done+(calm?5000:3800)));
+  montTimer.push(setTimeout(montClear,done+(calm?5900:4700)));
+ }}
+/* ---- 解説ページ：ページをめくる音 ---- */
+function pageTurn(key){if(!sfxOnce(key))return;const a=soundOn&&audio();if(!a||a.state!=='running')return;const t=a.currentTime;
+ const len=Math.floor(a.sampleRate*.55),b=a.createBuffer(1,len,a.sampleRate),dd=b.getChannelData(0);let last=0;for(let k=0;k<len;k++){const w=Math.random()*2-1;last=last*.6+w*.4;dd[k]=last}
+ const n=a.createBufferSource();n.buffer=b;const f=a.createBiquadFilter();f.type='bandpass';f.Q.value=.8;f.frequency.setValueAtTime(900,t);f.frequency.exponentialRampToValueAtTime(3800,t+.22);f.frequency.exponentialRampToValueAtTime(1500,t+.5);
+ const g=a.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+.05);g.gain.linearRampToValueAtTime(.18,t+.2);g.gain.exponentialRampToValueAtTime(.5,t+.3);g.gain.exponentialRampToValueAtTime(.0001,t+.52);
+ n.connect(f).connect(g).connect(a.destination);n.start(t);n.stop(t+.55)}
 /* ---- character names ---- */
 const CN=/「(監督|女優|マネージャー|原作者|モデル|アイドル|記者)」/g;
 function colorNames(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const ns=[];while(w.nextNode()){const n=w.currentNode;if(n.parentElement&&n.parentElement.closest('.cn,.speaker,figcaption'))continue;CN.lastIndex=0;if(CN.test(n.nodeValue))ns.push(n)}
