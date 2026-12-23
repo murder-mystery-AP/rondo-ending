@@ -53,6 +53,15 @@ main{position:relative;z-index:2;min-height:100vh;padding:calc(var(--bar) + 7vh)
 .r-head h2{font-weight:500;font-size:1.45em;letter-spacing:.22em;margin:0;color:#f6f1e8}
 .r-head .rule{width:40px;height:1px;margin:16px auto 0;background:color-mix(in srgb,var(--tint) 60%,#fff);opacity:.6}
 #body p{line-height:2.15;letter-spacing:.04em;margin:0 0 1.05em;overflow-wrap:anywhere;color:var(--ink);text-shadow:0 1px 2px #000}
+#body p.sec-h{font:700 .8em/1.7 "Yu Gothic UI","Hiragino Sans",sans-serif;letter-spacing:.16em;color:#e6c47a;margin:2em 0 .8em;padding-bottom:.35em;border-bottom:1px solid #e6c47a44}
+#body p.sec-h:first-of-type{margin-top:.4em}
+#body p.bul{padding-left:1em;text-indent:-1em;margin-bottom:.6em}#body p.bul:has(+ p:not(.bul)){margin-bottom:1.05em}#body p.sec-h::before{content:'◆';margin-right:.55em;font-size:.8em;opacity:.8}
+#body p.arrow{padding-left:1.2em;text-indent:-1.2em;color:#fff}
+#body strong.em{color:#ff9d8f;font-weight:700}
+#body p[data-tone]{margin:0;padding:.4em 1.1em .4em 1.2em;border-left:3px solid var(--tc);background:var(--tb)}
+#body p.sec-h[data-tone]{padding-top:.8em;border-bottom:0;color:var(--tc);border-radius:0 10px 0 0}
+#body p.tn-end{padding-bottom:.9em;margin-bottom:1.5em;border-radius:0 0 10px 0}
+#body p[data-tone="red"]{--tc:#e07b6f;--tb:#c8504526}#body p[data-tone="blue"]{--tc:#86a6e6;--tb:#4f74c426}#body p[data-tone="yellow"]{--tc:#e2c15c;--tb:#c9a2242b}
 #body p.end{text-align:center;letter-spacing:.4em;margin-top:2em;color:#fff}
 .in{opacity:0;transform:translateY(6px);animation:rise .9s ease forwards}
 @keyframes rise{to{opacity:1;transform:none}}
@@ -258,9 +267,13 @@ applySize();applyMotion();
 /* ---- lines ---- */
 const CHARS=['監督','女優','モデル','原作者','マネージャー','アイドル','記者','カメラマン','プロデューサー'];
 function mkLine(t){const e=document.createElement('p');const m=/^@([^|]+)\|(.*)$/.exec(t);
- if(!m){e.textContent=t;if(/「裏切りの輪舞曲」\s*END$/.test(t))e.className='end';return e}
+ if(!m){if(/「裏切りの輪舞曲」\s*END$/.test(t)){e.textContent=t;e.className='end';return e}richFill(e,t);return e}
  const who=m[1],c=CHARS.find(n=>who.startsWith(n))||'';e.className='line'+(who.length>6?' wide':'');if(c)e.dataset.char=c;
  const a=document.createElement('span');a.className='speaker';a.textContent=who;const b=document.createElement('span');b.className='say';b.textContent=m[2];e.append(a,b);return e}
+/* 見出し【】・箇条書き・**強調** をルールブック風に表示 */
+function richFill(e,t){const h=/^【[^】]+】$/.test(t);if(h){e.classList.add('sec-h');const tn=/赤い/.test(t)?'red':/青い/.test(t)?'blue':/黄色い/.test(t)?'yellow':'';if(tn)e.dataset.tone=tn}else if(/^[・※]/.test(t))e.classList.add('bul');else if(/^→/.test(t))e.classList.add('arrow');
+ (h?t.slice(1,-1):t).split('**').forEach((x,i)=>{if(!x)return;if(i%2){const b=document.createElement('strong');b.className='em';b.textContent=x;e.append(b)}else e.append(document.createTextNode(x))})}
+function toneRun(list){let tone='',last=null;list.forEach(e=>{if(e.classList.contains('sec-h')){if(last)last.classList.add('tn-end');last=null;tone=e.dataset.tone||'';if(tone)last=e;return}if(tone){e.classList.add('tn');e.dataset.tone=tone;last=e}});if(last)last.classList.add('tn-end');return list}
 /* ---- images ---- */
 const assets={},parts={};let themeImg={wait:null,logo:null},shownImg=null;
 function onAsset(d){if(!d.id||typeof d.d!=='string')return;const p=parts[d.id]||(parts[d.id]={n:d.n,got:0,a:[]});if(p.a[d.i]===undefined){p.a[d.i]=d.d;p.got++}
@@ -302,7 +315,7 @@ function paint(d,animate){
  el('rGroup').textContent=label;el('title').textContent=d.title;
  if(d.vn&&!viewing&&!vnList){shownImg=d.img||null;paintVN(d,animate,label);if(animate&&!still){el('cardGroup').textContent=label;el('cardTitle').textContent=d.title;el('cardBg').classList.remove('on');el('cardFig').hidden=true;const c=el('card');c.classList.remove('play');void c.offsetWidth;c.classList.toggle('long',!(+d.vnIdx));c.classList.add('play')}return}
  el('vnBack').hidden=!(d.vn&&!viewing&&vnList);
- const ps=d.paragraphs.filter(p=>typeof p==='string').map(mkLine);
+ const ps=toneRun(d.paragraphs.filter(p=>typeof p==='string').map(mkLine));
  const play=animate&&!still&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
  const start=play?1500:0,step=ps.length>12?110:ps.length>6?220:350;
  ps.forEach((p,i)=>{if(play){p.classList.add('in');p.style.animationDelay=(start+i*step)+'ms'}});
