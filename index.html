@@ -327,7 +327,7 @@ function setTitle(node,s){s=String(s||'');const i=s.search(/[（(]/);if(i<=0){no
 /* ---- images ---- */
 const assets={},parts={};let themeImg={wait:null,logo:null},shownImg=null;
 function onAsset(d){if(!d.id||typeof d.d!=='string')return;const p=parts[d.id]||(parts[d.id]={n:d.n,got:0,a:[]});if(p.a[d.i]===undefined){p.a[d.i]=d.d;p.got++}
- if(p.got>=p.n){delete parts[d.id];const url=p.a.join('');try{const m=/^data:([^;]+);base64,(.*)$/.exec(url);const bin=atob(m[2]);const u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);if(assets[d.id]&&assets[d.id].startsWith('blob:'))URL.revokeObjectURL(assets[d.id]);assets[d.id]=URL.createObjectURL(new Blob([u8],{type:m[1]}))}catch{assets[d.id]=url}if(d.id==='s:page'){try{loadPageBuf()}catch{}return}applyImages()}}
+ if(p.got>=p.n){delete parts[d.id];const url=p.a.join('');try{const m=/^data:([^;]+);base64,(.*)$/.exec(url);const bin=atob(m[2]);const u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);if(assets[d.id]&&assets[d.id].startsWith('blob:'))URL.revokeObjectURL(assets[d.id]);assets[d.id]=URL.createObjectURL(new Blob([u8],{type:m[1]}))}catch{assets[d.id]=url}if(d.id.startsWith('s:')){try{loadSnd(d.id.slice(2))}catch{}return}applyImages()}}
 function setFig(id){const u=id&&assets[id],f=el('bgFig');if(u){if(f.src!==u)f.src=u;f.classList.add('on')}else f.classList.remove('on')}
 function setBg(id,paper){const u=id&&assets[id];const b=el('bgimg');if(u){el('bgPic').style.backgroundImage='url("'+u+'")';b.classList.add('on');b.classList.toggle('paper',!!paper)}else b.classList.remove('on');document.body.classList.toggle('has-bg',!!u)}
 function applyImages(){
@@ -383,7 +383,7 @@ function render(d){
  if(!d||typeof d!=='object')return;
  if(d.type==='history'&&Array.isArray(d.items)){d.items.filter(valid).forEach(remember);return}
  if(d.type==='asset'){onAsset(d);return}
- if(d.type==='fx'){if(d.name==='montage')playMontage(d);else playFx(d.name,d.at);return}
+ if(d.type==='fx'){if(d.name==='montage')playMontage(d);else if(String(d.name).startsWith('snd:')){if(sfxOnce('fx'+d.at))playFile(d.name.slice(4),.9)}else playFx(d.name,d.at);return}
  if(d.type==='vn'){if(live&&live.key===d.key){live.vnIdx=d.idx;if(Array.isArray(d.sfx)&&live.vn)live.vn.sfx=d.sfx;if(!viewing&&!vnList&&!el('vn').hidden){vnIntroEnd();vnGo(d.idx,true)}}return}
  if(d.type==='theme'){themeImg={wait:d.wait||null,logo:d.logo||null};applyImages();return}
  if(d.type==='idle'){live=null;if(!viewing){show('wait');el('phase').textContent='';el('bottomNote').textContent='RONDO OF BETRAYAL';theme('');applyImages()}renderHist();return}
@@ -474,13 +474,15 @@ function playMontage(d){montClear();const items=(d.items||[]).filter(x=>x&&x.id)
   montTimer.push(setTimeout(montClear,done+(calm?2900:1900)));
  }}
 /* ---- 解説ページ：ページをめくる音 ---- */
-/* GMから届いた効果音ファイル（紙をめくる音）を使う。届いていなければ合成音で代用 */
-let pageBuf=null,pageBufUrl='';
-function loadPageBuf(){const u=assets['s:page'],a=audio();if(!u||!a||pageBufUrl===u)return;pageBufUrl=u;fetch(u).then(r=>r.arrayBuffer()).then(b=>a.decodeAudioData(b)).then(buf=>{pageBuf=buf}).catch(()=>{pageBufUrl=''})}
-function pageTurn(key){if(!sfxOnce(key))return;const a=soundOn&&audio();if(!a||a.state!=='running')return;loadPageBuf();
- if(pageBuf){const s=a.createBufferSource();s.buffer=pageBuf;const g=a.createGain();g.gain.value=.85;s.connect(g).connect(a.destination);s.start();return}
- pageTurnSynth()}
-function pageTurnSynth(){const a=audio();const t=a.currentTime;
+/* GMから届いた効果音ファイル（mp3）を鳴らす。届いていなければ代わりの合成音 */
+const sndBufs={},sndUrls={};
+function loadSnd(k){const u=assets['s:'+k],a=audio();if(!u||!a)return Promise.resolve(null);if(sndBufs[k]&&sndUrls[k]===u)return Promise.resolve(sndBufs[k]);sndUrls[k]=u;
+ return fetch(u).then(r=>r.arrayBuffer()).then(b=>a.decodeAudioData(b)).then(buf=>{sndBufs[k]=buf;return buf}).catch(()=>{delete sndUrls[k];return null})}
+function playFile(k,vol){const a=soundOn&&audio();if(!a||a.state!=='running')return false;if(!assets['s:'+k])return false;
+ const go=buf=>{if(!buf)return;const s=a.createBufferSource();s.buffer=buf;const g=a.createGain();g.gain.value=vol||.85;s.connect(g).connect(a.destination);s.start()};
+ if(sndBufs[k]&&sndUrls[k]===assets['s:'+k])go(sndBufs[k]);else loadSnd(k).then(go);return true}
+function pageTurn(key){if(!sfxOnce(key))return;if(!playFile('page'))pageTurnSynth()}
+function pageTurnSynth(){const a=soundOn&&audio();if(!a||a.state!=='running')return;const t=a.currentTime;
  /* 紙を1枚めくる軽い「ペラ」：高めの擦れ（ペ）＋ごく短いはじき（ラ） */
  const flick=(st,dur,f0,f1,q,peak)=>{const len=Math.floor(a.sampleRate*dur),b=a.createBuffer(1,len,a.sampleRate),dd=b.getChannelData(0);for(let k=0;k<len;k++)dd[k]=Math.random()*2-1;
   const n=a.createBufferSource();n.buffer=b;const hp=a.createBiquadFilter();hp.type='highpass';hp.frequency.value=1800;const bp=a.createBiquadFilter();bp.type='bandpass';bp.Q.value=q;bp.frequency.setValueAtTime(f0,st);bp.frequency.exponentialRampToValueAtTime(f1,st+dur);
@@ -524,7 +526,7 @@ const LINE_SFX={
  mystery(a,t,out){const o=sxBus(a,out,.55,3.5);sxKick(a,t,o,1,90,35,1.8);[26,38].forEach(n=>sxPiano(a,sxN(n),t,o,.3,4));sxPad(a,[sxN(50),sxN(53),sxN(56)],t+.1,3.4,o,.02,'sawtooth',900,.6);sxNoise(a,t,.3,o,.25,'lowpass',600)}
 };
 window.__LINE_SFX=LINE_SFX;
-function lineSfx(name){if(!name||name==='none')return;const f=LINE_SFX[name==='sting'?'mystery':name];const a=soundOn&&audio();if(!f||!a||a.state!=='running')return;const c=a.createDynamicsCompressor();c.connect(a.destination);f(a,a.currentTime+.01,c)}
+function lineSfx(name){if(!name||name==='none')return;if(name.startsWith('f:')){playFile(name.slice(2),.8);return}const f=LINE_SFX[name==='sting'?'mystery':name];const a=soundOn&&audio();if(!f||!a||a.state!=='running')return;const c=a.createDynamicsCompressor();c.connect(a.destination);f(a,a.currentTime+.01,c)}
 let vnD=null,vnIdx=0,vnList=false,vnTimer=null,vnFull='';
 function vnLines(d){return d.paragraphs.filter(t=>typeof t==='string').map(t=>{const m=/^@([^|]+)\|(.*)$/.exec(t);if(!m)return{who:'',ch:'',text:t};const who=m[1];return{who,ch:CHARS.find(n=>who.startsWith(n))||'',text:m[2]}})}
 let vnCh='',vnOwn=true;
